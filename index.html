@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Control de Horas Maquinaria</title>
+  <title>Control de Horas Maquinaria - OT</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -21,7 +21,7 @@
     }
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     @keyframes pulseBorder {
-      0%, 100% { border-color: rgba(234, 179, 8, 0.8); }
+      0%, 100% { border-color: rgba(234, 179, 8, 0.85); }
       50% { border-color: rgba(234, 179, 8, 0.25); }
     }
     .en-espera-card { animation: pulseBorder 2.5s infinite; }
@@ -29,24 +29,25 @@
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-20 font-sans">
 
-  <!-- Header con Selector de Descarga PDF / Excel -->
+  <!-- Header con Selector de Descarga PDF / Excel / OT -->
   <header class="bg-slate-800 border-b border-slate-700 sticky top-0 z-30 px-4 py-3 shadow-lg">
     <div class="max-w-3xl mx-auto flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
       <div>
-        <h1 class="text-lg font-bold text-yellow-400 tracking-tight">⚙️ Horómetro Maquinaria</h1>
+        <h1 class="text-lg font-bold text-yellow-400 tracking-tight">⚙️ Horómetro Maquinaria · Control OT</h1>
         <p class="text-xs text-slate-400">Apertura con Foto → Espera → Cierre con Foto</p>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <select id="tipoDescarga" class="bg-slate-900 border border-slate-600 text-xs text-white rounded-lg px-2.5 py-2 focus:outline-none focus:border-yellow-400">
+          <option value="pdf_ot">🔢 PDF: Por N° de OT</option>
           <option value="pdf_todos">📄 PDF: Todos cerrados</option>
-          <option value="pdf_fotos">📸 PDF: Con fotos de respaldo</option>
+          <option value="pdf_fotos">📸 PDF: Todos con fotos</option>
           <option value="pdf_cliente">👤 PDF: Filtrar por Cliente</option>
           <option value="pdf_maquina">🚜 PDF: Filtrar por Máquina</option>
           <option value="csv">📊 Excel (CSV)</option>
         </select>
 
-        <select id="filtroEspecifico" class="hidden bg-slate-900 border border-yellow-500/60 text-xs text-yellow-300 rounded-lg px-2.5 py-2 max-w-[140px] focus:outline-none"></select>
+        <select id="filtroEspecifico" class="hidden bg-slate-900 border border-yellow-500/70 text-xs text-yellow-300 font-semibold rounded-lg px-2.5 py-2 max-w-[170px] focus:outline-none"></select>
 
         <button type="button" id="btnDescargar" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-lg shadow transition whitespace-nowrap">
           ⬇️ Descargar
@@ -73,7 +74,7 @@
       </div>
     </section>
 
-    <!-- SECCIÓN 1: JORNADAS EN ESPERA / EN FAENA (PENDIENTES DE CIERRE) -->
+    <!-- SECCIÓN 1: JORNADAS EN ESPERA / EN FAENA -->
     <section id="seccionEnEspera" class="hidden space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-bold text-yellow-400 flex items-center gap-2">
@@ -87,8 +88,11 @@
     <!-- SECCIÓN 2: ETAPA 1 - INICIAR NUEVA JORNADA (APERTURA) -->
     <section class="bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-xl space-y-4">
       <div class="flex justify-between items-center border-b border-slate-700 pb-2">
-        <h2 class="text-base font-semibold text-white">🟢 Etapa 1: Iniciar Jornada (Foto Inicial)</h2>
-        <span class="text-[11px] text-slate-400">Paso 1 de 2</span>
+        <h2 class="text-base font-semibold text-white">🟢 Etapa 1: Iniciar Trabajo (Foto Inicial)</h2>
+        <div class="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1 rounded-lg border border-yellow-500/40">
+          <span class="text-[11px] text-slate-400">Correlativo:</span>
+          <input type="text" id="numeroOT" class="w-20 bg-transparent text-xs font-mono font-bold text-yellow-400 text-right focus:outline-none" title="Número de Orden de Trabajo correlativo (editable)" />
+        </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -175,19 +179,19 @@
       </div>
 
       <div>
-        <label class="block text-xs text-slate-400 mb-1">Nota inicial / Faena a realizar (opcional)</label>
-        <input type="text" id="notaInicial" placeholder="Ej: Excavación zanja sector norte..." class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400" />
+        <label class="block text-xs text-slate-400 mb-1">Detalle / Trabajo a realizar (opcional)</label>
+        <input type="text" id="notaInicial" placeholder="Ej: Excavación zanja sector norte, retiro escombros..." class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400" />
       </div>
 
       <button type="button" id="btnIniciarJornada" class="w-full bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-bold py-3.5 rounded-xl shadow-lg transition text-sm cursor-pointer">
-        ⏳ Iniciar Jornada y Dejar en Espera
+        ⏳ Iniciar Trabajo y Dejar en Espera
       </button>
     </section>
 
-    <!-- SECCIÓN 3: HISTORIAL DE JORNADAS CERRADAS -->
+    <!-- SECCIÓN 3: HISTORIAL DE TRABAJOS CERRADOS -->
     <section class="space-y-3">
       <div class="flex justify-between items-center">
-        <h2 class="text-base font-semibold text-white">✅ Historial de Jornadas Cerradas</h2>
+        <h2 class="text-base font-semibold text-white">✅ Historial de Trabajos Cerrados (OT)</h2>
         <button type="button" id="btnLimpiarTodo" class="text-xs text-red-400 hover:text-red-300">Borrar historial</button>
       </div>
       <div id="listaRegistros" class="space-y-3"></div>
@@ -200,8 +204,8 @@
     <div class="max-w-md w-full bg-slate-800 p-5 rounded-2xl border border-emerald-500/60 space-y-4 shadow-2xl my-auto">
       <div class="flex justify-between items-center border-b border-slate-700 pb-2">
         <div>
-          <span class="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">Paso 2 de 2</span>
-          <h3 class="text-base font-bold text-white">🏁 Cerrar Jornada con Foto Final</h3>
+          <span id="badgeCierreOT" class="text-xs font-mono font-bold text-yellow-400">OT-0001</span>
+          <h3 class="text-base font-bold text-white">🏁 Cerrar Trabajo con Foto Final</h3>
         </div>
         <button type="button" id="btnCerrarModalCierre" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
       </div>
@@ -230,25 +234,25 @@
         <img id="previewFinalCierre" class="hidden w-full max-h-40 object-cover rounded-lg border border-slate-600 mt-1" />
       </div>
 
-      <!-- Valor hora editable al cierre por si hubo ajuste -->
+      <!-- Valor hora editable al cierre -->
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block text-xs text-slate-400 mb-1">Valor Hora ($ CLP)</label>
           <input type="number" id="valorHoraCierre" step="500" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm font-bold text-yellow-400 focus:outline-none focus:border-emerald-400" />
         </div>
         <div class="bg-slate-950 p-2 rounded-lg border border-slate-700 flex flex-col justify-center text-right">
-          <span class="text-[11px] text-slate-400">Resultado Jornada</span>
+          <span class="text-[11px] text-slate-400">Resultado Trabajo</span>
           <span id="calcCierrePreview" class="text-sm font-bold text-emerald-400">0.0 hrs | $0</span>
         </div>
       </div>
 
       <div>
-        <label class="block text-xs text-slate-400 mb-1">Observaciones de cierre</label>
-        <input type="text" id="obsCierre" placeholder="Detalle del trabajo realizado..." class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
+        <label class="block text-xs text-slate-400 mb-1">Detalles / Observaciones del trabajo para informe PDF</label>
+        <textarea id="obsCierre" rows="2" placeholder="Ej: Se realizó excavación de 15 m3, nivelación y carga de camión..." class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-400"></textarea>
       </div>
 
       <button type="button" id="btnConfirmarCierre" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow-lg transition text-sm cursor-pointer">
-        ✅ Finalizar y Guardar en Reporte
+        ✅ Finalizar OT y Guardar en Reporte
       </button>
     </div>
   </div>
@@ -276,12 +280,14 @@
       let equipos = JSON.parse(localStorage.getItem('equipos_maquinaria_v1')) || EQUIPOS_DEFAULT;
       let jornadasEnEspera = JSON.parse(localStorage.getItem('jornadas_espera_v1')) || [];
       let registros = JSON.parse(localStorage.getItem('registros_maquinaria_v1')) || [];
+      let contadorOT = parseInt(localStorage.getItem('correlativo_ot_v1') || '1', 10);
 
       let fotoInicialBase64 = '';
       let fotoFinalCierreBase64 = '';
       let idJornadaCerrando = null;
 
       // Referencias DOM
+      const numeroOTEl = document.getElementById('numeroOT');
       const fechaEl = document.getElementById('fecha');
       const maquinaEl = document.getElementById('maquina');
       const chipsEquiposEl = document.getElementById('chipsEquipos');
@@ -293,6 +299,37 @@
       const horoInicialEl = document.getElementById('horoInicial');
 
       fechaEl.valueAsDate = new Date();
+
+      // --- CONTROL CORRELATIVO OT ---
+      function formatearOT(num) {
+        return `OT-${String(num).padStart(4, '0')}`;
+      }
+
+      function actualizarInputCorrelativo() {
+        // Asegurar que no colisione con alguna OT activa o guardada
+        const usadas = [
+          ...jornadasEnEspera.map(j => j.ot),
+          ...registros.map(r => r.ot)
+        ].filter(Boolean);
+
+        while (usadas.includes(formatearOT(contadorOT))) {
+          contadorOT++;
+        }
+        numeroOTEl.value = formatearOT(contadorOT);
+      }
+
+      // Asignar OT retroactiva a registros antiguos si existieran sin número
+      let huboMigracion = false;
+      registros.slice().reverse().forEach((r) => {
+        if (!r.ot) {
+          r.ot = formatearOT(contadorOT++);
+          huboMigracion = true;
+        }
+      });
+      if (huboMigracion) {
+        localStorage.setItem('registros_maquinaria_v1', JSON.stringify(registros));
+        localStorage.setItem('correlativo_ot_v1', String(contadorOT));
+      }
 
       // --- GESTIÓN DE EQUIPOS ---
       function togglePanelEquipo(forzarAbrir) {
@@ -483,8 +520,9 @@
       document.getElementById('fotoCamaraFinal').addEventListener('change', (e) => procesarFotoOCR(e, 'final'));
       document.getElementById('fotoArchivoFinal').addEventListener('change', (e) => procesarFotoOCR(e, 'final'));
 
-      // --- ETAPA 1: INICIAR JORNADA Y DEJAR EN ESPERA ---
+      // --- ETAPA 1: INICIAR TRABAJO Y DEJAR EN ESPERA ---
       document.getElementById('btnIniciarJornada').addEventListener('click', () => {
+        const otAsignada = numeroOTEl.value.trim() || formatearOT(contadorOT);
         const fecha = fechaEl.value;
         const maquina = maquinaEl.value || 'Maquinaria';
         const cliente = document.getElementById('cliente').value.trim() || 'Sin especificar';
@@ -511,6 +549,7 @@
 
         const nuevaJornadaEspera = {
           id: Date.now(),
+          ot: otAsignada,
           fecha,
           horaInicio: horaInicioTexto,
           maquina,
@@ -524,6 +563,13 @@
         jornadasEnEspera.unshift(nuevaJornadaEspera);
         localStorage.setItem('jornadas_espera_v1', JSON.stringify(jornadasEnEspera));
 
+        // Incrementar correlativo si coincidía con el contador actual
+        const numExtraido = parseInt(otAsignada.replace(/\D/g, ''), 10);
+        if (!isNaN(numExtraido) && numExtraido >= contadorOT) {
+          contadorOT = numExtraido + 1;
+          localStorage.setItem('correlativo_ot_v1', String(contadorOT));
+        }
+
         // Resetear formulario de apertura
         document.getElementById('cliente').value = '';
         document.getElementById('notaInicial').value = '';
@@ -531,6 +577,7 @@
         document.getElementById('previewInicial').classList.add('hidden');
         document.getElementById('statusInicial').classList.add('hidden');
 
+        actualizarInputCorrelativo();
         renderizarEnEspera();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
@@ -559,9 +606,10 @@
           card.innerHTML = `
             <div class="flex justify-between items-start gap-2">
               <div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-950 text-yellow-400 border border-yellow-500/50">${j.ot}</span>
                   <span class="text-xs font-bold px-2.5 py-0.5 rounded-md bg-yellow-500 text-slate-950">${j.maquina}</span>
-                  <span class="text-xs text-yellow-300 font-medium">⏳ En espera desde ${j.horaInicio}</span>
+                  <span class="text-xs text-yellow-300 font-medium">⏳ Desde ${j.horaInicio}</span>
                 </div>
                 <h3 class="text-base font-bold text-white mt-1.5">${j.cliente}</h3>
                 <p class="text-xs text-slate-400">Fecha: ${j.fecha} · Tarifa: $${Number(j.valorHora).toLocaleString('es-CL')}/hr</p>
@@ -584,19 +632,18 @@
               </div>
 
               <button type="button" data-espera-cerrar="${j.id}" class="btn-abrir-cierre bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition cursor-pointer">
-                🏁 Cerrar con Foto Final
+                🏁 Cerrar ${j.ot} con Foto Final
               </button>
             </div>
           `;
           lista.appendChild(card);
         });
 
-        // Eventos de botones en tarjetas en espera
         document.querySelectorAll('.btn-foto-espera').forEach(btn => {
           btn.addEventListener('click', () => {
             const j = jornadasEnEspera.find(item => item.id == btn.dataset.esperaFoto);
             if (!j) return;
-            document.getElementById('modalTitulo').textContent = `Foto Inicial - ${j.maquina} (${j.horoInicial})`;
+            document.getElementById('modalTitulo').textContent = `${j.ot} · Foto Inicial - ${j.maquina} (${j.horoInicial})`;
             document.getElementById('modalImg').src = j.fotoInicial;
             document.getElementById('modalFoto').classList.remove('hidden');
           });
@@ -604,9 +651,10 @@
 
         document.querySelectorAll('.btn-del-espera').forEach(btn => {
           btn.addEventListener('click', () => {
-            if (!confirm('¿Cancelar y eliminar esta jornada en espera?')) return;
+            if (!confirm('¿Cancelar y eliminar esta orden en espera?')) return;
             jornadasEnEspera = jornadasEnEspera.filter(item => item.id != btn.dataset.esperaDel);
             localStorage.setItem('jornadas_espera_v1', JSON.stringify(jornadasEnEspera));
+            actualizarInputCorrelativo();
             renderizarEnEspera();
           });
         });
@@ -624,8 +672,10 @@
         idJornadaCerrando = j.id;
         fotoFinalCierreBase64 = '';
 
+        document.getElementById('badgeCierreOT').textContent = `${j.ot} · Paso 2 de 2`;
         document.getElementById('infoCierreResumen').innerHTML = `
-          <div class="flex justify-between"><span class="text-slate-400">Equipo:</span><strong class="text-yellow-400">${j.maquina}</strong></div>
+          <div class="flex justify-between"><span class="text-slate-400">Orden de Trabajo:</span><strong class="text-yellow-400 font-mono">${j.ot}</strong></div>
+          <div class="flex justify-between"><span class="text-slate-400">Equipo:</span><strong class="text-white">${j.maquina}</strong></div>
           <div class="flex justify-between"><span class="text-slate-400">Cliente / Faena:</span><strong class="text-white">${j.cliente}</strong></div>
           <div class="flex justify-between"><span class="text-slate-400">Inicio (${j.fecha} ${j.horaInicio}):</span><strong class="text-yellow-300 font-mono">${j.horoInicial} hrs</strong></div>
         `;
@@ -684,6 +734,7 @@
 
         const registroCerrado = {
           id: j.id,
+          ot: j.ot,
           fecha: j.fecha,
           horario: `${j.horaInicio} - ${horaCierreTexto}`,
           maquina: j.maquina,
@@ -698,7 +749,6 @@
           fotoFinal: fotoFinalCierreBase64
         };
 
-        // Guardar en historial cerrado y quitar de en espera
         registros.unshift(registroCerrado);
         jornadasEnEspera = jornadasEnEspera.filter(item => item.id !== j.id);
 
@@ -714,7 +764,7 @@
         actualizarFiltroSecundario();
       });
 
-      // --- HISTORIAL DE REGISTROS CERRADOS ---
+      // --- HISTORIAL DE TRABAJOS CERRADOS ---
       function renderizarRegistros() {
         const contenedor = document.getElementById('listaRegistros');
         contenedor.innerHTML = '';
@@ -727,29 +777,38 @@
           sumaMonto += r.total;
 
           const card = document.createElement('div');
-          card.className = 'bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-2';
+          card.className = 'bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-2.5';
           card.innerHTML = `
-            <div class="flex justify-between items-start">
+            <div class="flex justify-between items-start gap-2">
               <div>
-                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">${r.maquina}</span>
-                <span class="text-xs text-slate-400 ml-2">${r.fecha} ${r.horario ? '(' + r.horario + ')' : ''}</span>
-                <h3 class="text-sm font-bold text-white mt-1">${r.cliente}</h3>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-950 text-yellow-400 border border-yellow-500/40">${r.ot}</span>
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">${r.maquina}</span>
+                  <span class="text-xs text-slate-400">${r.fecha} ${r.horario ? '(' + r.horario + ')' : ''}</span>
+                </div>
+                <h3 class="text-sm font-bold text-white mt-1.5">${r.cliente}</h3>
               </div>
               <div class="text-right">
                 <span class="text-base font-bold text-emerald-400 block">$${r.total.toLocaleString('es-CL')}</span>
                 <span class="text-xs text-slate-400">${r.horas.toFixed(1)} hrs × $${r.valorHora.toLocaleString('es-CL')}</span>
               </div>
             </div>
-            <div class="text-xs text-slate-300 bg-slate-900/70 px-3 py-2 rounded-lg flex justify-between items-center">
+
+            <div class="text-xs text-slate-300 bg-slate-900/70 px-3 py-2 rounded-lg flex flex-wrap justify-between items-center gap-2">
               <span>Horómetro: <strong>${r.horoInicial}</strong> → <strong>${r.horoFinal}</strong></span>
-              <div class="flex gap-2">
+              <div class="flex items-center gap-3">
                 ${r.fotoInicial ? `<button type="button" data-foto-id="${r.id}" data-foto-tipo="inicial" class="btn-ver-foto text-yellow-400 underline">📷 Inicial</button>` : ''}
                 ${r.fotoFinal ? `<button type="button" data-foto-id="${r.id}" data-foto-tipo="final" class="btn-ver-foto text-emerald-400 underline">📷 Final</button>` : ''}
               </div>
             </div>
-            ${r.observaciones ? `<p class="text-xs text-slate-400 italic">"${r.observaciones}"</p>` : ''}
-            <div class="flex justify-end pt-1">
+
+            ${r.observaciones ? `<p class="text-xs text-slate-300 bg-slate-900/40 px-2.5 py-1.5 rounded border-l-2 border-yellow-500/60">${r.observaciones}</p>` : ''}
+
+            <div class="flex justify-between items-center pt-1">
               <button type="button" data-del-id="${r.id}" class="btn-del-reg text-xs text-red-400 hover:underline">Eliminar</button>
+              <button type="button" data-pdf-ot="${r.ot}" class="btn-pdf-individual bg-slate-700 hover:bg-slate-600 text-yellow-300 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-600 flex items-center gap-1 cursor-pointer">
+                📄 Descargar Informe ${r.ot}
+              </button>
             </div>
           `;
           contenedor.appendChild(card);
@@ -760,9 +819,16 @@
             const reg = registros.find(r => r.id == btn.dataset.fotoId);
             if (!reg) return;
             const tipo = btn.dataset.fotoTipo;
-            document.getElementById('modalTitulo').textContent = `Horómetro ${tipo === 'inicial' ? 'Inicial (' + reg.horoInicial + ')' : 'Final (' + reg.horoFinal + ')'}`;
+            document.getElementById('modalTitulo').textContent = `${reg.ot} · Horómetro ${tipo === 'inicial' ? 'Inicial (' + reg.horoInicial + ')' : 'Final (' + reg.horoFinal + ')'}`;
             document.getElementById('modalImg').src = tipo === 'inicial' ? reg.fotoInicial : reg.fotoFinal;
             document.getElementById('modalFoto').classList.remove('hidden');
+          });
+        });
+
+        document.querySelectorAll('.btn-pdf-individual').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const reg = registros.find(r => r.ot === btn.dataset.pdfOt);
+            if (reg) generarPDFIndividualOT(reg);
           });
         });
 
@@ -781,7 +847,7 @@
         document.getElementById('resumenMonto').textContent = `$${sumaMonto.toLocaleString('es-CL')}`;
 
         if (registros.length === 0) {
-          contenedor.innerHTML = `<p class="text-center text-sm text-slate-500 py-6">Aún no hay jornadas cerradas.</p>`;
+          contenedor.innerHTML = `<p class="text-center text-sm text-slate-500 py-6">Aún no hay trabajos cerrados.</p>`;
         }
       }
 
@@ -806,7 +872,16 @@
         const tipo = tipoDescargaEl.value;
         filtroEspecificoEl.innerHTML = '';
 
-        if (tipo === 'pdf_cliente') {
+        if (tipo === 'pdf_ot') {
+          if (registros.length === 0) return filtroEspecificoEl.classList.add('hidden');
+          registros.forEach(r => {
+            const opt = document.createElement('option');
+            opt.value = r.ot;
+            opt.textContent = `${r.ot} - ${r.cliente}`;
+            filtroEspecificoEl.appendChild(opt);
+          });
+          filtroEspecificoEl.classList.remove('hidden');
+        } else if (tipo === 'pdf_cliente') {
           const clientes = [...new Set(registros.map(r => r.cliente))];
           if (clientes.length === 0) return filtroEspecificoEl.classList.add('hidden');
           clientes.forEach(c => {
@@ -835,24 +910,30 @@
 
       document.getElementById('btnDescargar').addEventListener('click', () => {
         if (registros.length === 0) {
-          alert('No hay jornadas cerradas para exportar.');
+          alert('No hay trabajos cerrados para exportar.');
           return;
         }
 
         const tipo = tipoDescargaEl.value;
         const filtroVal = filtroEspecificoEl.value;
 
+        if (tipo === 'pdf_ot') {
+          const reg = registros.find(r => r.ot === filtroVal);
+          if (reg) generarPDFIndividualOT(reg);
+          return;
+        }
+
         if (tipo === 'csv') {
-          const encabezados = ['Fecha', 'Horario', 'Maquina', 'Cliente', 'Horometro_Inicial', 'Horometro_Final', 'Horas_Trabajadas', 'Valor_Hora', 'Total_CLP', 'Observaciones'];
+          const encabezados = ['OT', 'Fecha', 'Horario', 'Maquina', 'Cliente', 'Horometro_Inicial', 'Horometro_Final', 'Horas_Trabajadas', 'Valor_Hora', 'Total_CLP', 'Observaciones'];
           const filas = registros.map(r => [
-            r.fecha, `"${r.horario || ''}"`, `"${r.maquina}"`, `"${r.cliente}"`, r.horoInicial, r.horoFinal, r.horas, r.valorHora, r.total, `"${r.observaciones || ''}"`
+            r.ot, r.fecha, `"${r.horario || ''}"`, `"${r.maquina}"`, `"${r.cliente}"`, r.horoInicial, r.horoFinal, r.horas, r.valorHora, r.total, `"${r.observaciones || ''}"`
           ].join(';'));
           const csvContent = '\uFEFF' + [encabezados.join(';'), ...filas].join('\n');
           const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `Reporte_Horas_Maquinaria_${new Date().toISOString().slice(0,10)}.csv`;
+          a.download = `Reporte_Horas_OT_${new Date().toISOString().slice(0,10)}.csv`;
           a.click();
           return;
         }
@@ -874,10 +955,129 @@
           nombreArchivo = `Reporte_Con_Fotos_${new Date().toISOString().slice(0, 10)}.pdf`;
         }
 
-        generarPDF(datosFiltrados, subtitulo, nombreArchivo, tipo === 'pdf_fotos');
+        generarPDFConsolidado(datosFiltrados, subtitulo, nombreArchivo, tipo === 'pdf_fotos');
       });
 
-      function generarPDF(datos, subtitulo, nombreArchivo, incluirFotos) {
+      // --- PDF INDIVIDUAL POR NÚMERO DE OT (FICHA DE TRABAJO + FOTOS) ---
+      function generarPDFIndividualOT(r) {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const fechaEmision = new Date().toLocaleDateString('es-CL');
+
+        // Banda superior
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, 210, 36, 'F');
+
+        doc.setTextColor(250, 204, 21);
+        doc.setFontSize(18);
+        doc.setFont('helvetica', 'bold');
+        doc.text(`INFORME DE TRABAJO · ${r.ot}`, 14, 16);
+
+        doc.setTextColor(226, 232, 240);
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.text('Comprobante de Horas de Funcionamiento y Respaldo Fotográfico', 14, 24);
+        doc.text(`Emitido: ${fechaEmision}`, 14, 30);
+
+        // Recuadro monto destacado derecha
+        doc.setFillColor(5, 150, 105);
+        doc.roundedRect(142, 8, 54, 20, 2, 2, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(8);
+        doc.text('TOTAL A FACTURAR', 146, 14);
+        doc.setFontSize(13);
+        doc.setFont('helvetica', 'bold');
+        doc.text(`$${r.total.toLocaleString('es-CL')}`, 146, 23);
+
+        // Ficha de datos generales
+        doc.autoTable({
+          startY: 44,
+          head: [['DATOS DE LA ORDEN DE TRABAJO', '']],
+          body: [
+            ['Número de Orden (OT):', r.ot],
+            ['Cliente / Faena:', r.cliente],
+            ['Equipo / Maquinaria:', r.maquina],
+            ['Fecha y Horario:', `${r.fecha} ${r.horario ? '(' + r.horario + ')' : ''}`],
+            ['Lectura Horómetro Inicial:', `${r.horoInicial} hrs`],
+            ['Lectura Horómetro Final:', `${r.horoFinal} hrs`],
+            ['Total Horas Trabajadas:', `${r.horas.toFixed(1)} hrs`],
+            ['Valor Hora Aplicado:', `$${r.valorHora.toLocaleString('es-CL')} CLP`],
+            ['Total Servicio:', `$${r.total.toLocaleString('es-CL')} CLP`]
+          ],
+          theme: 'grid',
+          headStyles: { fillColor: [30, 41, 59], textColor: [250, 204, 21], fontSize: 10 },
+          bodyStyles: { fontSize: 9.5, textColor: [15, 23, 42] },
+          columnStyles: {
+            0: { fontStyle: 'bold', cellWidth: 65, fillColor: [248, 250, 252] },
+            1: { cellWidth: 117 }
+          }
+        });
+
+        let currentY = doc.lastAutoTable.finalY + 8;
+
+        // Cuadro de Detalles / Observaciones del trabajo
+        doc.setFillColor(241, 245, 249);
+        doc.roundedRect(14, currentY, 182, 26, 2, 2, 'F');
+        doc.setTextColor(30, 41, 59);
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'bold');
+        doc.text('DETALLE DE TRABAJOS REALIZADOS / OBSERVACIONES:', 18, currentY + 6);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        const textoObs = r.observaciones || 'Sin observaciones adicionales registradas.';
+        const lineasObs = doc.splitTextToSize(textoObs, 174);
+        doc.text(lineasObs, 18, currentY + 13);
+
+        currentY += 34;
+
+        // Respaldo Fotográfico en la misma página
+        if (r.fotoInicial || r.fotoFinal) {
+          doc.setFontSize(10);
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(15, 23, 42);
+          doc.text('RESPALDO FOTOGRÁFICO DEL HORÓMETRO', 14, currentY);
+          currentY += 5;
+
+          if (r.fotoInicial) {
+            try {
+              doc.addImage(r.fotoInicial, 'JPEG', 14, currentY, 85, 58);
+              doc.setFontSize(8.5);
+              doc.setFont('helvetica', 'bold');
+              doc.text(`1. Horómetro Inicial: ${r.horoInicial} hrs`, 14, currentY + 63);
+            } catch (e) {}
+          }
+
+          if (r.fotoFinal) {
+            try {
+              doc.addImage(r.fotoFinal, 'JPEG', 111, currentY, 85, 58);
+              doc.setFontSize(8.5);
+              doc.setFont('helvetica', 'bold');
+              doc.text(`2. Horómetro Final: ${r.horoFinal} hrs`, 111, currentY + 63);
+            } catch (e) {}
+          }
+          currentY += 72;
+        }
+
+        // Pie de firma conformidad
+        const firmaY = Math.max(currentY + 10, 265);
+        if (firmaY < 285) {
+          doc.setDrawColor(148, 163, 184);
+          doc.line(25, firmaY, 85, firmaY);
+          doc.line(125, firmaY, 185, firmaY);
+          doc.setFontSize(8);
+          doc.setFont('helvetica', 'normal');
+          doc.setTextColor(100, 116, 139);
+          doc.text('Firma Operador / Prestador', 37, firmaY + 5);
+          doc.text('Recepción Conforme Cliente', 137, firmaY + 5);
+        }
+
+        const clienteLimpio = r.cliente.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]/g, '_');
+        doc.save(`${r.ot}_${clienteLimpio}_${r.fecha}.pdf`);
+      }
+
+      // --- PDF CONSOLIDADO (VARIOS REGISTROS) ---
+      function generarPDFConsolidado(datos, subtitulo, nombreArchivo, incluirFotos) {
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
@@ -904,7 +1104,7 @@
 
         doc.setTextColor(100, 116, 139);
         doc.setFontSize(8);
-        doc.text('JORNADAS CERRADAS', 18, 44);
+        doc.text('ÓRDENES CERRADAS', 18, 44);
         doc.text('TOTAL HORAS', 80, 44);
         doc.text('MONTO TOTAL (CLP)', 142, 44);
 
@@ -917,24 +1117,25 @@
         doc.text(`$${totalMonto.toLocaleString('es-CL')}`, 142, 52);
 
         const filasTabla = datos.map(r => [
-          r.fecha, r.maquina, r.cliente, `${r.horoInicial} - ${r.horoFinal}`,
+          r.ot, r.fecha, r.maquina, r.cliente, `${r.horoInicial}-${r.horoFinal}`,
           `${r.horas.toFixed(1)}`, `$${r.valorHora.toLocaleString('es-CL')}`,
           `$${r.total.toLocaleString('es-CL')}`, r.observaciones || '-'
         ]);
 
         doc.autoTable({
           startY: 62,
-          head: [['Fecha', 'Equipo', 'Cliente / Faena', 'Horómetro', 'Horas', 'Valor/Hr', 'Total', 'Observaciones']],
+          head: [['OT', 'Fecha', 'Equipo', 'Cliente / Faena', 'Horómetro', 'Horas', 'Valor/Hr', 'Total', 'Observaciones']],
           body: filasTabla,
           theme: 'grid',
-          headStyles: { fillColor: [30, 41, 59], textColor: [250, 204, 21], fontSize: 8 },
-          bodyStyles: { fontSize: 8, textColor: [30, 41, 59] },
+          headStyles: { fillColor: [30, 41, 59], textColor: [250, 204, 21], fontSize: 7.5 },
+          bodyStyles: { fontSize: 7.5, textColor: [30, 41, 59] },
           columnStyles: {
-            4: { halign: 'right', fontStyle: 'bold' },
-            5: { halign: 'right' },
-            6: { halign: 'right', fontStyle: 'bold' }
+            0: { fontStyle: 'bold' },
+            5: { halign: 'right', fontStyle: 'bold' },
+            6: { halign: 'right' },
+            7: { halign: 'right', fontStyle: 'bold' }
           },
-          foot: [['', '', '', 'TOTALES', `${totalHoras.toFixed(1)} hrs`, '', `$${totalMonto.toLocaleString('es-CL')}`, '']],
+          foot: [['', '', '', '', 'TOTALES', `${totalHoras.toFixed(1)} hrs`, '', `$${totalMonto.toLocaleString('es-CL')}`, '']],
           footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold', fontSize: 8 }
         });
 
@@ -956,7 +1157,7 @@
               doc.setFontSize(9);
               doc.setFont('helvetica', 'bold');
               doc.setTextColor(30, 41, 59);
-              doc.text(`${r.fecha} | ${r.maquina} | Cliente: ${r.cliente} (${r.horas.toFixed(1)} hrs)`, 14, yPos);
+              doc.text(`${r.ot} | ${r.fecha} | ${r.maquina} | Cliente: ${r.cliente} (${r.horas.toFixed(1)} hrs)`, 14, yPos);
               yPos += 4;
 
               if (r.fotoInicial) {
@@ -984,6 +1185,7 @@
       }
 
       // Inicialización
+      actualizarInputCorrelativo();
       renderizarSelectorEquipos();
       alCambiarEquipo();
       renderizarEnEspera();
