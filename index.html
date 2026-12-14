@@ -68,7 +68,7 @@
         <span id="resumenMonto" class="text-xl font-bold text-emerald-400">$0</span>
       </div>
       <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
-        <span class="text-xs text-slate-400 block">Último Horómetro</span>
+        <span id="labelUltimoHoro" class="text-xs text-slate-400 block truncate">Último Horómetro</span>
         <span id="resumenUltimoHoro" class="text-xl font-bold text-yellow-400">0.0</span>
       </div>
     </section>
@@ -82,5 +82,591 @@
           <label class="block text-xs text-slate-400 mb-1">Fecha</label>
           <input type="date" id="fecha" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400" />
         </div>
+
+        <!-- Selector Rápido de Equipos + Botón Nuevo Equipo -->
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Equipo / Máquina</label
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs text-slate-400">Equipo / Máquina</label>
+            <button type="button" onclick="abrirModalEquipo()" class="text-xs text-yellow-400 hover:text-yellow-300 font-semibold">
+              + Nuevo Equipo
+            </button>
+          </div>
+          <div class="flex gap-1.5">
+            <select id="maquina" onchange="alCambiarEquipo()" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white font-medium focus:outline-none focus:border-yellow-400"></select>
+            <button type="button" onclick="abrirModalEquipo()" title="Agregar nuevo equipo" class="bg-slate-700 hover:bg-slate-600 text-yellow-400 font-bold px-3 rounded-lg border border-slate-600 text-sm">
+              ➕
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chips de selección ultra rápida -->
+      <div id="chipsEquipos" class="flex flex-wrap gap-1.5"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Cliente / Faena</label>
+          <input type="text" id="cliente" placeholder="Nombre cliente o sector" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Valor Hora ($ CLP - Modificable)</label>
+          <input type="number" id="valorHora" value="35000" step="500" oninput="calcularTotalesForm()" class="w-full bg-slate-900 border border-yellow-500/50 rounded-lg px-3 py-2 text-sm font-bold text-yellow-400 focus:outline-none focus:border-yellow-400" />
+        </div>
+      </div>
+
+      <!-- Sección Horómetros + Cámara OCR -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+        
+        <!-- Horómetro Inicial -->
+        <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-700 space-y-2">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-semibold text-slate-300">Horómetro Inicial</label>
+            <label class="cursor-pointer bg-slate-700 hover:bg-slate-600 text-xs px-2.5 py-1 rounded-md text-yellow-300 font-medium flex items-center gap-1">
+              📷 Foto OCR
+              <input type="file" accept="image/*" capture="environment" class="hidden" onchange="procesarFotoOCR(event, 'inicial')" />
+            </label>
+          </div>
+          <input type="number" step="0.1" id="horoInicial" placeholder="0.0" oninput="calcularTotalesForm()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-lg font-mono text-white focus:outline-none focus:border-yellow-400" />
+          <div id="statusInicial" class="text-xs text-slate-400 hidden"></div>
+          <img id="previewInicial" class="hidden w-full h-24 object-cover rounded-lg border border-slate-600 mt-1" />
+        </div>
+
+        <!-- Horómetro Final -->
+        <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-700 space-y-2">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-semibold text-slate-300">Horómetro Final</label>
+            <label class="cursor-pointer bg-yellow-500 hover:bg-yellow-400 text-slate-950 text-xs px-2.5 py-1 rounded-md font-bold flex items-center gap-1">
+              📷 Foto OCR
+              <input type="file" accept="image/*" capture="environment" class="hidden" onchange="procesarFotoOCR(event, 'final')" />
+            </label>
+          </div>
+          <input type="number" step="0.1" id="horoFinal" placeholder="0.0" oninput="calcularTotalesForm()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-lg font-mono text-white focus:outline-none focus:border-yellow-400" />
+          <div id="statusFinal" class="text-xs text-slate-400 hidden"></div>
+          <img id="previewFinal" class="hidden w-full h-24 object-cover rounded-lg border border-slate-600 mt-1" />
+        </div>
+
+      </div>
+
+      <!-- Observaciones -->
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Observaciones / Trabajo realizado</label>
+        <input type="text" id="observaciones" placeholder="Ej: Nivelación terreno, carga de escombros..." class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400" />
+      </div>
+
+      <!-- Cálculo en vivo -->
+      <div class="bg-slate-950 p-3 rounded-xl border border-slate-700 flex justify-between items-center">
+        <div>
+          <span class="text-xs text-slate-400 block">Horas a registrar</span>
+          <span id="calcHoras" class="text-lg font-bold text-white">0.0 hrs</span>
+        </div>
+        <div class="text-right">
+          <span class="text-xs text-slate-400 block">Total Jornada</span>
+          <span id="calcTotal" class="text-xl font-bold text-emerald-400">$0</span>
+        </div>
+      </div>
+
+      <button onclick="guardarRegistro()" class="w-full bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-bold py-3 rounded-xl shadow-lg transition text-sm">
+        💾 Guardar Registro de Horas
+      </button>
+    </section>
+
+    <!-- Historial de Registros -->
+    <section class="space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="text-base font-semibold text-white">📋 Historial de Registros</h2>
+        <button onclick="limpiarTodo()" class="text-xs text-red-400 hover:text-red-300">Borrar historial</button>
+      </div>
+      <div id="listaRegistros" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- Modal para agregar / gestionar equipos -->
+  <div id="modalEquipo" onclick="cerrarModalEquipo()" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-slate-800 p-5 rounded-2xl border border-slate-600 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+        <h3 class="text-base font-bold text-yellow-400">🚜 Agregar / Gestionar Equipos</h3>
+        <button onclick="cerrarModalEquipo()" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nombre del Equipo / Patente</label>
+          <input type="text" id="nuevoEquipoNombre" placeholder="Ej: Retroexcavadora CAT 416E" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Valor Hora por Defecto ($ CLP)</label>
+          <input type="number" id="nuevoEquipoTarifa" value="35000" step="500" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-yellow-400 font-bold focus:outline-none focus:border-yellow-400" />
+        </div>
+        <button onclick="agregarEquipo()" class="w-full bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm">
+          ➕ Guardar Equipo en Lista
+        </button>
+      </div>
+
+      <div class="pt-2 border-t border-slate-700">
+        <span class="text-xs text-slate-400 block mb-2">Equipos guardados:</span>
+        <div id="listaEquiposModal" class="max-h-40 overflow-y-auto space-y-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para ver foto ampliada -->
+  <div id="modalFoto" onclick="cerrarModal()" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4">
+    <div class="max-w-lg w-full bg-slate-800 p-3 rounded-2xl border border-slate-600 space-y-2" onclick="event.stopPropagation()">
+      <div class="flex justify-between items-center">
+        <span id="modalTitulo" class="text-sm font-semibold text-yellow-400">Respaldo Fotográfico</span>
+        <button onclick="cerrarModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+      <img id="modalImg" src="" class="w-full max-h-[75vh] object-contain rounded-lg" />
+    </div>
+  </div>
+
+  <script>
+    const EQUIPOS_DEFAULT = [
+      { nombre: 'Bobcat S130', tarifa: 35000 },
+      { nombre: 'Excavadora Kubota', tarifa: 40000 },
+      { nombre: 'Camión Kia Bongo', tarifa: 25000 },
+      { nombre: 'Camión Tolva', tarifa: 35000 }
+    ];
+
+    let equipos = JSON.parse(localStorage.getItem('equipos_maquinaria_v1')) || EQUIPOS_DEFAULT;
+    let registros = JSON.parse(localStorage.getItem('registros_maquinaria_v1')) || [];
+    let fotoInicialBase64 = '';
+    let fotoFinalBase64 = '';
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('fecha').valueAsDate = new Date();
+      renderizarSelectorEquipos();
+      alCambiarEquipo();
+      renderizarRegistros();
+      actualizarFiltroSecundario();
+    });
+
+    function renderizarSelectorEquipos() {
+      const select = document.getElementById('maquina');
+      const chips = document.getElementById('chipsEquipos');
+      const actual = select.value;
+
+      select.innerHTML = '';
+      chips.innerHTML = '';
+
+      equipos.forEach((eq) => {
+        // Opción en el select
+        const opt = document.createElement('option');
+        opt.value = eq.nombre;
+        opt.textContent = `${eq.nombre} ($${Number(eq.tarifa).toLocaleString('es-CL')}/hr)`;
+        select.appendChild(opt);
+
+        // Chip rápido
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'text-xs px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-300 transition';
+        btn.textContent = eq.nombre;
+        btn.onclick = () => {
+          select.value = eq.nombre;
+          alCambiarEquipo();
+        };
+        chips.appendChild(btn);
+      });
+
+      if (actual && equipos.some(e => e.nombre === actual)) {
+        select.value = actual;
+      }
+    }
+
+    function alCambiarEquipo() {
+      const nombreSel = document.getElementById('maquina').value;
+      const equipoObj = equipos.find(e => e.nombre === nombreSel);
+
+      if (equipoObj) {
+        document.getElementById('valorHora').value = equipoObj.tarifa;
+      }
+
+      // Buscar el último horómetro registrado específicamente para este equipo
+      const ultimoDeEsteEquipo = registros.find(r => r.maquina === nombreSel);
+      document.getElementById('labelUltimoHoro').textContent = `Último (${nombreSel})`;
+
+      if (ultimoDeEsteEquipo) {
+        document.getElementById('resumenUltimoHoro').textContent = ultimoDeEsteEquipo.horoFinal;
+        document.getElementById('horoInicial').value = ultimoDeEsteEquipo.horoFinal;
+      } else {
+        document.getElementById('resumenUltimoHoro').textContent = '0.0';
+        document.getElementById('horoInicial').value = '';
+      }
+
+      // Resaltar chip activo
+      document.querySelectorAll('#chipsEquipos button').forEach(btn => {
+        if (btn.textContent === nombreSel) {
+          btn.classList.add('border-yellow-400', 'text-yellow-300', 'bg-yellow-500/10');
+        } else {
+          btn.classList.remove('border-yellow-400', 'text-yellow-300', 'bg-yellow-500/10');
+        }
+      });
+
+      calcularTotalesForm();
+    }
+
+    function abrirModalEquipo() {
+      renderizarListaEquiposModal();
+      document.getElementById('modalEquipo').classList.remove('hidden');
+    }
+
+    function cerrarModalEquipo() {
+      document.getElementById('modalEquipo').classList.add('hidden');
+    }
+
+    function agregarEquipo() {
+      const nombre = document.getElementById('nuevoEquipoNombre').value.trim();
+      const tarifa = parseFloat(document.getElementById('nuevoEquipoTarifa').value) || 35000;
+
+      if (!nombre) {
+        alert('Ingresa el nombre del equipo.');
+        return;
+      }
+
+      const existente = equipos.findIndex(e => e.nombre.toLowerCase() === nombre.toLowerCase());
+      if (existente >= 0) {
+        equipos[existente].tarifa = tarifa;
+      } else {
+        equipos.push({ nombre, tarifa });
+      }
+
+      localStorage.setItem('equipos_maquinaria_v1', JSON.stringify(equipos));
+      document.getElementById('nuevoEquipoNombre').value = '';
+
+      renderizarSelectorEquipos();
+      document.getElementById('maquina').value = nombre;
+      alCambiarEquipo();
+      renderizarListaEquiposModal();
+      cerrarModalEquipo();
+    }
+
+    function eliminarEquipo(index) {
+      if (equipos.length <= 1) {
+        alert('Debe quedar al menos un equipo en la lista.');
+        return;
+      }
+      equipos.splice(index, 1);
+      localStorage.setItem('equipos_maquinaria_v1', JSON.stringify(equipos));
+      renderizarSelectorEquipos();
+      alCambiarEquipo();
+      renderizarListaEquiposModal();
+    }
+
+    function renderizarListaEquiposModal() {
+      const cont = document.getElementById('listaEquiposModal');
+      cont.innerHTML = '';
+      equipos.forEach((eq, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex justify-between items-center bg-slate-900 px-3 py-2 rounded-lg text-xs';
+        row.innerHTML = `
+          <span><strong class="text-white">${eq.nombre}</strong> <span class="text-slate-400">($${Number(eq.tarifa).toLocaleString('es-CL')}/hr)</span></span>
+          <button onclick="eliminarEquipo(${idx})" class="text-red-400 hover:text-red-300 font-bold px-2">✕</button>
+        `;
+        cont.appendChild(row);
+      });
+    }
+
+    function comprimirImagen(file, maxWidth = 800) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, maxWidth / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.7));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function procesarFotoOCR(event, tipo) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const statusEl = document.getElementById(tipo === 'inicial' ? 'statusInicial' : 'statusFinal');
+      const previewEl = document.getElementById(tipo === 'inicial' ? 'previewInicial' : 'previewFinal');
+      const inputEl = document.getElementById(tipo === 'inicial' ? 'horoInicial' : 'horoFinal');
+
+      statusEl.classList.remove('hidden');
+      statusEl.innerHTML = `<span class="loader align-middle mr-1"></span> Leyendo horómetro...`;
+
+      const comprimida = await comprimirImagen(file);
+      previewEl.src = comprimida;
+      previewEl.classList.remove('hidden');
+
+      if (tipo === 'inicial') fotoInicialBase64 = comprimida;
+      else fotoFinalBase64 = comprimida;
+
+      try {
+        const worker = await Tesseract.createWorker('eng');
+        await worker.setParameters({
+          tessedit_char_whitelist: '0123456789.,'
+        });
+        const { data: { text } } = await worker.recognize(comprimida);
+        await worker.terminate();
+
+        const limpio = text.replace(/,/g, '.').replace(/\s+/g, '');
+        const coincidencias = limpio.match(/\d+(\.\d+)?/g);
+
+        if (coincidencias && coincidencias.length > 0) {
+          const detectado = coincidencias.sort((a, b) => b.length - a.length)[0];
+          inputEl.value = parseFloat(detectado);
+          statusEl.innerHTML = `✅ Detectado: <strong class="text-yellow-400">${detectado}</strong> (verifica si es correcto)`;
+          calcularTotalesForm();
+        } else {
+          statusEl.innerHTML = `⚠️ No se leyeron números claros. Ingrésalo manual.`;
+        }
+      } catch (err) {
+        statusEl.innerHTML = `⚠️ Error al leer foto. Ingrésalo manual.`;
+      }
+    }
+
+    function calcularTotalesForm() {
+      const ini = parseFloat(document.getElementById('horoInicial').value) || 0;
+      const fin = parseFloat(document.getElementById('horoFinal').value) || 0;
+      const valor = parseFloat(document.getElementById('valorHora').value) || 0;
+
+      const diff = Math.max(0, fin - ini);
+      const total = Math.round(diff * valor);
+
+      document.getElementById('calcHoras').textContent = `${diff.toFixed(1)} hrs`;
+      document.getElementById('calcTotal').textContent = `$${total.toLocaleString('es-CL')}`;
+    }
+
+    function guardarRegistro() {
+      const fecha = document.getElementById('fecha').value;
+      const maquina = document.getElementById('maquina').value || 'Maquinaria';
+      const cliente = document.getElementById('cliente').value.trim() || 'Sin especificar';
+      const valorHora = parseFloat(document.getElementById('valorHora').value) || 0;
+      const horoInicial = parseFloat(document.getElementById('horoInicial').value);
+      const horoFinal = parseFloat(document.getElementById('horoFinal').value);
+      const observaciones = document.getElementById('observaciones').value.trim();
+
+      if (isNaN(horoInicial) || isNaN(horoFinal)) {
+        alert('Ingresa el horómetro inicial y final.');
+        return;
+      }
+      if (horoFinal < horoInicial) {
+        alert('El horómetro final no puede ser menor al inicial.');
+        return;
+      }
+
+      // Actualizar tarifa por defecto de ese equipo si el usuario la modificó
+      const eqIdx = equipos.findIndex(e => e.nombre === maquina);
+      if (eqIdx >= 0) {
+        equipos[eqIdx].tarifa = valorHora;
+        localStorage.setItem('equipos_maquinaria_v1', JSON.stringify(equipos));
+        renderizarSelectorEquipos();
+        document.getElementById('maquina').value = maquina;
+      }
+
+      const horas = parseFloat((horoFinal - horoInicial).toFixed(2));
+      const total = Math.round(horas * valorHora);
+
+      const nuevo = {
+        id: Date.now(),
+        fecha,
+        maquina,
+        cliente,
+        valorHora,
+        horoInicial,
+        horoFinal,
+        horas,
+        total,
+        observaciones,
+        fotoInicial: fotoInicialBase64,
+        fotoFinal: fotoFinalBase64
+      };
+
+      registros.unshift(nuevo);
+      localStorage.setItem('registros_maquinaria_v1', JSON.stringify(registros));
+
+      document.getElementById('horoInicial').value = horoFinal;
+      document.getElementById('horoFinal').value = '';
+      document.getElementById('observaciones').value = '';
+      fotoInicialBase64 = '';
+      fotoFinalBase64 = '';
+      document.getElementById('previewInicial').classList.add('hidden');
+      document.getElementById('previewFinal').classList.add('hidden');
+      document.getElementById('statusInicial').classList.add('hidden');
+      document.getElementById('statusFinal').classList.add('hidden');
+
+      alCambiarEquipo();
+      renderizarRegistros();
+      actualizarFiltroSecundario();
+    }
+
+    function renderizarRegistros() {
+      const contenedor = document.getElementById('listaRegistros');
+      contenedor.innerHTML = '';
+
+      let sumaHoras = 0;
+      let sumaMonto = 0;
+
+      registros.forEach((r) => {
+        sumaHoras += r.horas;
+        sumaMonto += r.total;
+
+        const card = document.createElement('div');
+        card.className = 'bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-2';
+        card.innerHTML = `
+          <div class="flex justify-between items-start">
+            <div>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-300">${r.maquina}</span>
+              <span class="text-xs text-slate-400 ml-2">${r.fecha}</span>
+              <h3 class="text-sm font-bold text-white mt-1">${r.cliente}</h3>
+            </div>
+            <div class="text-right">
+              <span class="text-base font-bold text-emerald-400 block">$${r.total.toLocaleString('es-CL')}</span>
+              <span class="text-xs text-slate-400">${r.horas.toFixed(1)} hrs × $${r.valorHora.toLocaleString('es-CL')}</span>
+            </div>
+          </div>
+
+          <div class="text-xs text-slate-300 bg-slate-900/70 px-3 py-2 rounded-lg flex justify-between items-center">
+            <span>Horómetro: <strong>${r.horoInicial}</strong> → <strong>${r.horoFinal}</strong></span>
+            <div class="flex gap-2">
+              ${r.fotoInicial ? `<button onclick="verFoto('${r.id}', 'inicial')" class="text-yellow-400 underline">📷 Inicial</button>` : ''}
+              ${r.fotoFinal ? `<button onclick="verFoto('${r.id}', 'final')" class="text-yellow-400 underline">📷 Final</button>` : ''}
+            </div>
+          </div>
+
+          ${r.observaciones ? `<p class="text-xs text-slate-400 italic">"${r.observaciones}"</p>` : ''}
+
+          <div class="flex justify-end pt-1">
+            <button onclick="eliminarRegistro(${r.id})" class="text-xs text-red-400 hover:underline">Eliminar</button>
+          </div>
+        `;
+        contenedor.appendChild(card);
+      });
+
+      document.getElementById('resumenHoras').textContent = `${sumaHoras.toFixed(1)} hrs`;
+      document.getElementById('resumenMonto').textContent = `$${sumaMonto.toLocaleString('es-CL')}`;
+
+      if (registros.length === 0) {
+        contenedor.innerHTML = `<p class="text-center text-sm text-slate-500 py-6">Aún no hay registros guardados.</p>`;
+      }
+    }
+
+    function verFoto(id, tipo) {
+      const reg = registros.find(r => r.id == id);
+      if (!reg) return;
+      document.getElementById('modalTitulo').textContent = `Horómetro ${tipo === 'inicial' ? 'Inicial (' + reg.horoInicial + ')' : 'Final (' + reg.horoFinal + ')'}`;
+      document.getElementById('modalImg').src = tipo === 'inicial' ? reg.fotoInicial : reg.fotoFinal;
+      document.getElementById('modalFoto').classList.remove('hidden');
+    }
+
+    function cerrarModal() {
+      document.getElementById('modalFoto').classList.add('hidden');
+    }
+
+    function eliminarRegistro(id) {
+      if (!confirm('¿Eliminar este registro?')) return;
+      registros = registros.filter(r => r.id !== id);
+      localStorage.setItem('registros_maquinaria_v1', JSON.stringify(registros));
+      alCambiarEquipo();
+      renderizarRegistros();
+      actualizarFiltroSecundario();
+    }
+
+    function limpiarTodo() {
+      if (!confirm('¿Seguro que deseas borrar todo el historial?')) return;
+      registros = [];
+      localStorage.removeItem('registros_maquinaria_v1');
+      alCambiarEquipo();
+      renderizarRegistros();
+      actualizarFiltroSecundario();
+    }
+
+    function actualizarFiltroSecundario() {
+      const tipo = document.getElementById('tipoDescarga').value;
+      const filtroEl = document.getElementById('filtroEspecifico');
+      filtroEl.innerHTML = '';
+
+      if (tipo === 'pdf_cliente') {
+        const clientes = [...new Set(registros.map(r => r.cliente))];
+        if (clientes.length === 0) {
+          filtroEl.classList.add('hidden');
+          return;
+        }
+        clientes.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c;
+          filtroEl.appendChild(opt);
+        });
+        filtroEl.classList.remove('hidden');
+      } else if (tipo === 'pdf_maquina') {
+        const maquinas = [...new Set(registros.map(r => r.maquina))];
+        if (maquinas.length === 0) {
+          filtroEl.classList.add('hidden');
+          return;
+        }
+        maquinas.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.textContent = m;
+          filtroEl.appendChild(opt);
+        });
+        filtroEl.classList.remove('hidden');
+      } else {
+        filtroEl.classList.add('hidden');
+      }
+    }
+
+    function ejecutarDescarga() {
+      if (registros.length === 0) {
+        alert('No hay registros guardados para exportar.');
+        return;
+      }
+
+      const tipo = document.getElementById('tipoDescarga').value;
+      const filtroVal = document.getElementById('filtroEspecifico').value;
+
+      if (tipo === 'csv') {
+        exportarCSV();
+        return;
+      }
+
+      let datosFiltrados = [...registros];
+      let subtitulo = 'Reporte General de Horas de Funcionamiento';
+      let nombreArchivo = `Reporte_Maquinaria_${new Date().toISOString().slice(0, 10)}.pdf`;
+
+      if (tipo === 'pdf_cliente') {
+        datosFiltrados = registros.filter(r => r.cliente === filtroVal);
+        subtitulo = `Estado de Cuenta / Cliente: ${filtroVal}`;
+        nombreArchivo = `Reporte_${filtroVal.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`;
+      } else if (tipo === 'pdf_maquina') {
+        datosFiltrados = registros.filter(r => r.maquina === filtroVal);
+        subtitulo = `Control Operativo Equipo: ${filtroVal}`;
+        nombreArchivo = `Reporte_${filtroVal.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`;
+      } else if (tipo === 'pdf_fotos') {
+        subtitulo = 'Reporte Detallado con Respaldo Fotográfico de Horómetro';
+        nombreArchivo = `Reporte_Con_Fotos_${new Date().toISOString().slice(0, 10)}.pdf`;
+      }
+
+      generarPDF(datosFiltrados, subtitulo, nombreArchivo, tipo === 'pdf_fotos');
+    }
+
+    function generarPDF(datos, subtitulo, nombreArchivo, incluirFotos) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      const totalHoras = datos.reduce((acc, r) => acc + r.horas, 0);
+      const totalMonto = datos.reduce((acc, r) => acc + r.total, 0);
+      const fechaEmision = new Date().toLocaleDateString('es-CL');
+
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 210, 32, 'F');
+
+      doc.setTextColor(250, 204, 21);
+      doc.setFontSize(16);
+      doc.setFont('helvetica', 'bold');
+      doc.text
