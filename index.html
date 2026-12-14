@@ -131,33 +131,49 @@
         </div>
       </div>
 
-      <!-- Sección Horómetros + Cámara OCR -->
+      <!-- Sección Horómetros + Cámara / Archivo OCR -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+        
+        <!-- Horómetro Inicial -->
         <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-700 space-y-2">
-          <div class="flex justify-between items-center">
+          <div class="flex justify-between items-center gap-1">
             <label class="text-xs font-semibold text-slate-300">Horómetro Inicial</label>
-            <label class="cursor-pointer bg-slate-700 hover:bg-slate-600 text-xs px-2.5 py-1 rounded-md text-yellow-300 font-medium flex items-center gap-1">
-              📷 Foto OCR
-              <input type="file" id="fotoInputInicial" accept="image/*" capture="environment" class="hidden" />
-            </label>
+            <div class="flex items-center gap-1.5">
+              <label class="cursor-pointer bg-slate-700 hover:bg-slate-600 text-xs px-2 py-1 rounded-md text-yellow-300 font-medium flex items-center gap-1" title="Tomar foto con cámara">
+                📷 Cámara
+                <input type="file" id="fotoCamaraInicial" accept="image/*" capture="environment" class="hidden" />
+              </label>
+              <label class="cursor-pointer bg-slate-700 hover:bg-slate-600 text-xs px-2 py-1 rounded-md text-sky-300 font-medium flex items-center gap-1" title="Seleccionar imagen desde galería o archivo">
+                📁 Archivo
+                <input type="file" id="fotoArchivoInicial" accept="image/*" class="hidden" />
+              </label>
+            </div>
           </div>
           <input type="number" step="0.1" id="horoInicial" placeholder="0.0" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-lg font-mono text-white focus:outline-none focus:border-yellow-400" />
           <div id="statusInicial" class="text-xs text-slate-400 hidden"></div>
           <img id="previewInicial" class="hidden w-full h-24 object-cover rounded-lg border border-slate-600 mt-1" />
         </div>
 
+        <!-- Horómetro Final -->
         <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-700 space-y-2">
-          <div class="flex justify-between items-center">
+          <div class="flex justify-between items-center gap-1">
             <label class="text-xs font-semibold text-slate-300">Horómetro Final</label>
-            <label class="cursor-pointer bg-yellow-500 hover:bg-yellow-400 text-slate-950 text-xs px-2.5 py-1 rounded-md font-bold flex items-center gap-1">
-              📷 Foto OCR
-              <input type="file" id="fotoInputFinal" accept="image/*" capture="environment" class="hidden" />
-            </label>
+            <div class="flex items-center gap-1.5">
+              <label class="cursor-pointer bg-yellow-500 hover:bg-yellow-400 text-slate-950 text-xs px-2 py-1 rounded-md font-bold flex items-center gap-1" title="Tomar foto con cámara">
+                📷 Cámara
+                <input type="file" id="fotoCamaraFinal" accept="image/*" capture="environment" class="hidden" />
+              </label>
+              <label class="cursor-pointer bg-slate-700 hover:bg-slate-600 text-xs px-2 py-1 rounded-md text-sky-300 font-medium flex items-center gap-1" title="Seleccionar imagen desde galería o archivo">
+                📁 Archivo
+                <input type="file" id="fotoArchivoFinal" accept="image/*" class="hidden" />
+              </label>
+            </div>
           </div>
           <input type="number" step="0.1" id="horoFinal" placeholder="0.0" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-lg font-mono text-white focus:outline-none focus:border-yellow-400" />
           <div id="statusFinal" class="text-xs text-slate-400 hidden"></div>
           <img id="previewFinal" class="hidden w-full h-24 object-cover rounded-lg border border-slate-600 mt-1" />
         </div>
+
       </div>
 
       <!-- Observaciones -->
@@ -219,7 +235,6 @@
       let fotoInicialBase64 = '';
       let fotoFinalBase64 = '';
 
-      // Referencias DOM
       const fechaEl = document.getElementById('fecha');
       const maquinaEl = document.getElementById('maquina');
       const chipsEquiposEl = document.getElementById('chipsEquipos');
@@ -233,15 +248,11 @@
 
       fechaEl.valueAsDate = new Date();
 
-      // Abrir / cerrar panel de nuevo equipo
       function togglePanelEquipo(forzarAbrir) {
-        if (forzarAbrir === true) {
-          panelNuevoEquipoEl.classList.remove('hidden');
-        } else if (forzarAbrir === false) {
-          panelNuevoEquipoEl.classList.add('hidden');
-        } else {
-          panelNuevoEquipoEl.classList.toggle('hidden');
-        }
+        if (forzarAbrir === true) panelNuevoEquipoEl.classList.remove('hidden');
+        else if (forzarAbrir === false) panelNuevoEquipoEl.classList.add('hidden');
+        else panelNuevoEquipoEl.classList.toggle('hidden');
+
         if (!panelNuevoEquipoEl.classList.contains('hidden')) {
           renderizarGestionEquipos();
           nuevoEquipoNombreEl.focus();
@@ -252,7 +263,6 @@
       document.getElementById('btnMasEquipo').addEventListener('click', () => togglePanelEquipo());
       document.getElementById('btnCerrarPanelEquipo').addEventListener('click', () => togglePanelEquipo(false));
 
-      // Guardar nuevo equipo
       document.getElementById('btnGuardarEquipo').addEventListener('click', () => {
         const nombre = nuevoEquipoNombreEl.value.trim();
         const tarifa = parseFloat(nuevoEquipoTarifaEl.value) || 35000;
@@ -264,11 +274,8 @@
         }
 
         const idx = equipos.findIndex(e => e.nombre.toLowerCase() === nombre.toLowerCase());
-        if (idx >= 0) {
-          equipos[idx].tarifa = tarifa;
-        } else {
-          equipos.push({ nombre, tarifa });
-        }
+        if (idx >= 0) equipos[idx].tarifa = tarifa;
+        else equipos.push({ nombre, tarifa });
 
         localStorage.setItem('equipos_maquinaria_v1', JSON.stringify(equipos));
         nuevoEquipoNombreEl.value = '';
@@ -339,9 +346,7 @@
         const nombreSel = maquinaEl.value;
         const equipoObj = equipos.find(e => e.nombre === nombreSel);
 
-        if (equipoObj) {
-          valorHoraEl.value = equipoObj.tarifa;
-        }
+        if (equipoObj) valorHoraEl.value = equipoObj.tarifa;
 
         const ultimoDeEsteEquipo = registros.find(r => r.maquina === nombreSel);
         document.getElementById('labelUltimoHoro').textContent = `Último (${nombreSel})`;
@@ -439,11 +444,16 @@
           }
         } catch (err) {
           statusEl.innerHTML = `⚠️ Error al leer foto. Ingrésalo manual.`;
+        } finally {
+          event.target.value = '';
         }
       }
 
-      document.getElementById('fotoInputInicial').addEventListener('change', (e) => procesarFotoOCR(e, 'inicial'));
-      document.getElementById('fotoInputFinal').addEventListener('change', (e) => procesarFotoOCR(e, 'final'));
+      // Eventos para Cámara y Archivo (Inicial y Final)
+      document.getElementById('fotoCamaraInicial').addEventListener('change', (e) => procesarFotoOCR(e, 'inicial'));
+      document.getElementById('fotoArchivoInicial').addEventListener('change', (e) => procesarFotoOCR(e, 'inicial'));
+      document.getElementById('fotoCamaraFinal').addEventListener('change', (e) => procesarFotoOCR(e, 'final'));
+      document.getElementById('fotoArchivoFinal').addEventListener('change', (e) => procesarFotoOCR(e, 'final'));
 
       document.getElementById('btnGuardarRegistro').addEventListener('click', () => {
         const fecha = fechaEl.value;
@@ -589,7 +599,6 @@
         actualizarFiltroSecundario();
       });
 
-      // Selector de descarga PDF / Excel
       const tipoDescargaEl = document.getElementById('tipoDescarga');
       const filtroEspecificoEl = document.getElementById('filtroEspecifico');
 
@@ -774,7 +783,6 @@
         doc.save(nombreArchivo);
       }
 
-      // Inicialización
       renderizarSelectorEquipos();
       alCambiarEquipo();
       renderizarRegistros();
