@@ -34,7 +34,7 @@
     <div class="max-w-3xl mx-auto flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
       <div>
         <h1 class="text-lg font-bold text-yellow-400 tracking-tight">⚙️ Horómetro Maquinaria · Control OT</h1>
-        <p class="text-xs text-slate-400">Apertura con Foto → Espera → Cierre con Foto + IVA</p>
+        <p class="text-xs text-slate-400">Por Hora (Horómetro) o Por Servicio / A Trato + IVA</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -85,19 +85,29 @@
       <div id="listaEnEspera" class="space-y-3"></div>
     </section>
 
-    <!-- SECCIÓN 2: ETAPA 1 - INICIAR NUEVA JORNADA (APERTURA) -->
+    <!-- SECCIÓN 2: REGISTRAR NUEVA ORDEN (POR HORA O POR SERVICIO) -->
     <section class="bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-xl space-y-4">
-      <div class="flex justify-between items-center border-b border-slate-700 pb-2">
-        <h2 class="text-base font-semibold text-white">🟢 Etapa 1: Iniciar Trabajo (Foto Inicial)</h2>
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-700 pb-2">
+        <h2 id="tituloFormulario" class="text-base font-semibold text-white">🟢 Nueva Orden de Trabajo</h2>
         <div class="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1 rounded-lg border border-yellow-500/40">
           <span class="text-[11px] text-slate-400">Correlativo:</span>
           <input type="text" id="numeroOT" class="w-20 bg-transparent text-xs font-mono font-bold text-yellow-400 text-right focus:outline-none" title="Número de Orden de Trabajo correlativo (editable)" />
         </div>
       </div>
 
+      <!-- SELECTOR DE MODALIDAD: POR HORA VS POR SERVICIO -->
+      <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1.5 rounded-xl border border-slate-700">
+        <button type="button" id="btnModoHora" class="py-2 rounded-lg text-xs font-bold transition bg-yellow-500 text-slate-950 shadow cursor-pointer">
+          ⏱️ Por Hora (Horómetro)
+        </button>
+        <button type="button" id="btnModoServicio" class="py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white cursor-pointer">
+          🛠️ Por Servicio / A Trato
+        </button>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Fecha de Inicio</label>
+          <label class="block text-xs text-slate-400 mb-1">Fecha</label>
           <input type="date" id="fecha" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400" />
         </div>
 
@@ -148,7 +158,7 @@
           <input type="text" id="cliente" placeholder="Nombre cliente o sector" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400" />
         </div>
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Valor Hora Neto ($ CLP)</label>
+          <label id="labelPrecio" class="block text-xs text-slate-400 mb-1">Valor Hora Neto ($ CLP)</label>
           <input type="number" id="valorHora" value="35000" step="500" class="w-full bg-slate-900 border border-yellow-500/50 rounded-lg px-3 py-2 text-sm font-bold text-yellow-400 focus:outline-none focus:border-yellow-400" />
         </div>
         <div>
@@ -160,8 +170,14 @@
         </div>
       </div>
 
-      <!-- Bloque Horómetro Inicial + Foto Cámara / Archivo -->
-      <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-700 space-y-2.5">
+      <!-- Bloque Preview para Modo Servicio -->
+      <div id="previewServicioBox" class="hidden bg-slate-950 p-3 rounded-xl border border-emerald-500/40 flex justify-between items-center text-xs">
+        <span class="text-slate-400">Total Servicio a Registrar (sin horómetro):</span>
+        <span id="previewServicioMonto" class="text-sm font-bold text-emerald-400">$0</span>
+      </div>
+
+      <!-- Bloque Horómetro Inicial + Foto Cámara / Archivo (Solo visible en Modo Hora) -->
+      <div id="bloqueHorometroInicial" class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-700 space-y-2.5">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div>
             <label class="text-xs font-bold text-yellow-300 block">Horómetro Inicial</label>
@@ -185,8 +201,8 @@
       </div>
 
       <div>
-        <label class="block text-xs text-slate-400 mb-1">Detalle / Trabajo a realizar (opcional)</label>
-        <input type="text" id="notaInicial" placeholder="Ej: Excavación zanja sector norte, retiro escombros..." class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400" />
+        <label class="block text-xs text-slate-400 mb-1">Detalle / Trabajo realizado o a realizar</label>
+        <input type="text" id="notaInicial" placeholder="Ej: Limpieza de terreno, retiro de escombros, traslado..." class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400" />
       </div>
 
       <button type="button" id="btnIniciarJornada" class="w-full bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-bold py-3.5 rounded-xl shadow-lg transition text-sm cursor-pointer">
@@ -216,10 +232,8 @@
         <button type="button" id="btnCerrarModalCierre" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
       </div>
 
-      <!-- Resumen de Apertura -->
       <div id="infoCierreResumen" class="bg-slate-900/90 p-3 rounded-xl border border-slate-700 text-xs space-y-1"></div>
 
-      <!-- Horómetro Final + Foto Cámara / Archivo -->
       <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-700 space-y-2.5">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <label class="text-xs font-bold text-emerald-300">Horómetro Final</label>
@@ -240,7 +254,6 @@
         <img id="previewFinalCierre" class="hidden w-full max-h-40 object-cover rounded-lg border border-slate-600 mt-1" />
       </div>
 
-      <!-- Valor hora + IVA editable al cierre -->
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block text-xs text-slate-400 mb-1">Valor Hora Neto ($ CLP)</label>
@@ -295,10 +308,11 @@
       let jornadasEnEspera = JSON.parse(localStorage.getItem('jornadas_espera_v1')) || [];
       let registros = JSON.parse(localStorage.getItem('registros_maquinaria_v1')) || [];
       let contadorOT = parseInt(localStorage.getItem('correlativo_ot_v1') || '1', 10);
+      let modoCobro = 'hora'; // 'hora' | 'servicio'
 
       let logoPublicidadBase64 = '';
 
-      // --- CARGA SEGURA DEL AFICHE DESDE GITHUB (PRUEBA AUTOMÁTICAMENTE VARIOS NOMBRES) ---
+      // --- CARGA SEGURA DEL AFICHE DESDE GITHUB ---
       function cargarImagenDesdeUrl(url) {
         return new Promise((resolve, reject) => {
           const img = new Image();
@@ -335,13 +349,10 @@
           try {
             logoPublicidadBase64 = await cargarImagenDesdeUrl(ruta);
             return logoPublicidadBase64;
-          } catch (e) {
-            // Intentar siguiente ruta
-          }
+          } catch (e) {}
         }
         return '';
       }
-      // Pre-cargar en segundo plano
       asegurarLogoPublicidad();
 
       let fotoInicialBase64 = '';
@@ -361,7 +372,55 @@
       const aplicaIvaEl = document.getElementById('aplicaIva');
       const horoInicialEl = document.getElementById('horoInicial');
 
+      const btnModoHora = document.getElementById('btnModoHora');
+      const btnModoServicio = document.getElementById('btnModoServicio');
+      const bloqueHorometroInicial = document.getElementById('bloqueHorometroInicial');
+      const previewServicioBox = document.getElementById('previewServicioBox');
+      const previewServicioMonto = document.getElementById('previewServicioMonto');
+      const labelPrecio = document.getElementById('labelPrecio');
+      const btnIniciarJornada = document.getElementById('btnIniciarJornada');
+
       fechaEl.valueAsDate = new Date();
+
+      // --- CAMBIO DE MODALIDAD: POR HORA VS POR SERVICIO ---
+      function setModoCobro(modo) {
+        modoCobro = modo;
+        if (modo === 'hora') {
+          btnModoHora.className = 'py-2 rounded-lg text-xs font-bold transition bg-yellow-500 text-slate-950 shadow cursor-pointer';
+          btnModoServicio.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white cursor-pointer';
+          bloqueHorometroInicial.classList.remove('hidden');
+          previewServicioBox.classList.add('hidden');
+          labelPrecio.textContent = 'Valor Hora Neto ($ CLP)';
+          btnIniciarJornada.textContent = '⏳ Iniciar Trabajo y Dejar en Espera';
+          btnIniciarJornada.className = 'w-full bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-bold py-3.5 rounded-xl shadow-lg transition text-sm cursor-pointer';
+          alCambiarEquipo();
+        } else {
+          btnModoServicio.className = 'py-2 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow cursor-pointer';
+          btnModoHora.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white cursor-pointer';
+          bloqueHorometroInicial.classList.add('hidden');
+          previewServicioBox.classList.remove('hidden');
+          labelPrecio.textContent = 'Valor Total del Servicio Neto ($ CLP)';
+          btnIniciarJornada.textContent = '✅ Registrar Servicio Directo en Historial (Sin Horómetro)';
+          btnIniciarJornada.className = 'w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow-lg transition text-sm cursor-pointer';
+          actualizarPreviewServicio();
+        }
+      }
+
+      function actualizarPreviewServicio() {
+        if (modoCobro !== 'servicio') return;
+        const subtotal = Math.round(parseFloat(valorHoraEl.value) || 0);
+        const conIva = aplicaIvaEl.value === 'true';
+        const iva = conIva ? Math.round(subtotal * 0.19) : 0;
+        const total = subtotal + iva;
+        previewServicioMonto.textContent = conIva
+          ? `Neto $${subtotal.toLocaleString('es-CL')} + IVA = $${total.toLocaleString('es-CL')}`
+          : `$${total.toLocaleString('es-CL')} (Sin IVA)`;
+      }
+
+      btnModoHora.addEventListener('click', () => setModoCobro('hora'));
+      btnModoServicio.addEventListener('click', () => setModoCobro('servicio'));
+      valorHoraEl.addEventListener('input', actualizarPreviewServicio);
+      aplicaIvaEl.addEventListener('change', actualizarPreviewServicio);
 
       // --- CONTROL CORRELATIVO OT ---
       function formatearOT(num) {
@@ -380,7 +439,6 @@
         numeroOTEl.value = formatearOT(contadorOT);
       }
 
-      // Migración segura para registros antiguos
       let huboMigracion = false;
       registros.slice().reverse().forEach((r) => {
         if (!r.ot) {
@@ -391,6 +449,10 @@
           r.subtotal = r.total || 0;
           r.iva = 0;
           r.conIva = false;
+          huboMigracion = true;
+        }
+        if (!r.tipoCobro) {
+          r.tipoCobro = 'hora';
           huboMigracion = true;
         }
       });
@@ -498,15 +560,17 @@
         const nombreSel = maquinaEl.value;
         const equipoObj = equipos.find(e => e.nombre === nombreSel);
 
-        if (equipoObj) valorHoraEl.value = equipoObj.tarifa;
+        if (modoCobro === 'hora' && equipoObj) {
+          valorHoraEl.value = equipoObj.tarifa;
+        }
 
-        const ultimoDeEsteEquipo = registros.find(r => r.maquina === nombreSel);
+        const ultimoDeEsteEquipo = registros.find(r => r.maquina === nombreSel && r.tipoCobro !== 'servicio');
         if (ultimoDeEsteEquipo) {
           horoInicialEl.value = ultimoDeEsteEquipo.horoFinal;
           document.getElementById('hintUltimoHoro').textContent = `Último cierre ${nombreSel}: ${ultimoDeEsteEquipo.horoFinal}`;
         } else {
           horoInicialEl.value = '';
-          document.getElementById('hintUltimoHoro').textContent = `Sin cierres previos para ${nombreSel}`;
+          document.getElementById('hintUltimoHoro').textContent = `Sin cierres por hora previos para ${nombreSel}`;
         }
 
         document.querySelectorAll('#chipsEquipos button').forEach(btn => {
@@ -688,17 +752,72 @@
       document.getElementById('fotoCamaraFinal').addEventListener('change', (e) => procesarFotoOCR(e, 'final'));
       document.getElementById('fotoArchivoFinal').addEventListener('change', (e) => procesarFotoOCR(e, 'final'));
 
-      // --- ETAPA 1: INICIAR TRABAJO Y DEJAR EN ESPERA ---
-      document.getElementById('btnIniciarJornada').addEventListener('click', () => {
+      // --- BOTÓN PRINCIPAL: INICIAR POR HORA O REGISTRAR SERVICIO DIRECTO ---
+      btnIniciarJornada.addEventListener('click', () => {
         const otAsignada = numeroOTEl.value.trim() || formatearOT(contadorOT);
         const fecha = fechaEl.value;
         const maquina = maquinaEl.value || 'Maquinaria';
         const cliente = document.getElementById('cliente').value.trim() || 'Sin especificar';
-        const valorHora = parseFloat(valorHoraEl.value) || 0;
+        const montoIngresado = parseFloat(valorHoraEl.value) || 0;
         const conIva = aplicaIvaEl.value === 'true';
-        const horoInicial = parseFloat(horoInicialEl.value);
         const notaInicial = document.getElementById('notaInicial').value.trim();
 
+        // Incrementar correlativo OT
+        const incrementarCorrelativo = () => {
+          const numExtraido = parseInt(otAsignada.replace(/\D/g, ''), 10);
+          if (!isNaN(numExtraido) && numExtraido >= contadorOT) {
+            contadorOT = numExtraido + 1;
+            localStorage.setItem('correlativo_ot_v1', String(contadorOT));
+          }
+        };
+
+        if (modoCobro === 'servicio') {
+          if (montoIngresado <= 0) {
+            alert('Ingresa un monto mayor a 0 para el servicio.');
+            valorHoraEl.focus();
+            return;
+          }
+
+          const subtotal = Math.round(montoIngresado);
+          const iva = conIva ? Math.round(subtotal * 0.19) : 0;
+          const total = subtotal + iva;
+
+          registros.unshift({
+            id: Date.now(),
+            ot: otAsignada,
+            tipoCobro: 'servicio',
+            fecha,
+            horario: 'Por servicio (sin registro de horas)',
+            maquina,
+            cliente,
+            valorHora: subtotal,
+            conIva,
+            subtotal,
+            iva,
+            horoInicial: null,
+            horoFinal: null,
+            horas: 0,
+            total,
+            observaciones: notaInicial,
+            fotoInicial: '',
+            fotoFinal: ''
+          });
+
+          localStorage.setItem('registros_maquinaria_v1', JSON.stringify(registros));
+          incrementarCorrelativo();
+
+          document.getElementById('cliente').value = '';
+          document.getElementById('notaInicial').value = '';
+
+          actualizarInputCorrelativo();
+          renderizarRegistros();
+          actualizarFiltroSecundario();
+          alert(`✅ ${otAsignada} registrada por servicio ($${total.toLocaleString('es-CL')}).`);
+          return;
+        }
+
+        // MODO HORA (HORÓMETRO)
+        const horoInicial = parseFloat(horoInicialEl.value);
         if (isNaN(horoInicial)) {
           alert('Ingresa el valor del horómetro inicial (con foto o manual).');
           horoInicialEl.focus();
@@ -707,7 +826,7 @@
 
         const eqIdx = equipos.findIndex(e => e.nombre === maquina);
         if (eqIdx >= 0) {
-          equipos[eqIdx].tarifa = valorHora;
+          equipos[eqIdx].tarifa = montoIngresado;
           localStorage.setItem('equipos_maquinaria_v1', JSON.stringify(equipos));
           renderizarSelectorEquipos();
           maquinaEl.value = maquina;
@@ -722,19 +841,14 @@
           horaInicio: horaInicioTexto,
           maquina,
           cliente,
-          valorHora,
+          valorHora: montoIngresado,
           conIva,
           horoInicial,
           notaInicial,
           fotoInicial: fotoInicialBase64
         });
         localStorage.setItem('jornadas_espera_v1', JSON.stringify(jornadasEnEspera));
-
-        const numExtraido = parseInt(otAsignada.replace(/\D/g, ''), 10);
-        if (!isNaN(numExtraido) && numExtraido >= contadorOT) {
-          contadorOT = numExtraido + 1;
-          localStorage.setItem('correlativo_ot_v1', String(contadorOT));
-        }
+        incrementarCorrelativo();
 
         document.getElementById('cliente').value = '';
         document.getElementById('notaInicial').value = '';
@@ -829,7 +943,7 @@
         });
       }
 
-      // --- ETAPA 2: MODAL DE CIERRE CON FOTO FINAL ---
+      // --- ETAPA 2: MODAL DE CIERRE ---
       function abrirModalCierre(id) {
         const j = jornadasEnEspera.find(item => item.id == id);
         if (!j) return;
@@ -910,6 +1024,7 @@
         registros.unshift({
           id: j.id,
           ot: j.ot,
+          tipoCobro: 'hora',
           fecha: j.fecha,
           horario: `${j.horaInicio} - ${horaCierreTexto}`,
           maquina: j.maquina,
@@ -949,7 +1064,8 @@
         let sumaMonto = 0;
 
         registros.forEach((r) => {
-          sumaHoras += r.horas;
+          const esServicio = r.tipoCobro === 'servicio';
+          sumaHoras += esServicio ? 0 : r.horas;
           sumaMonto += r.total;
 
           const card = document.createElement('div');
@@ -959,25 +1075,28 @@
               <div>
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-950 text-yellow-400 border border-yellow-500/40">${r.ot}</span>
-                  <span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">${r.maquina}</span>
-                  <span class="text-xs text-slate-400">${r.fecha} ${r.horario ? '(' + r.horario + ')' : ''}</span>
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded ${esServicio ? 'bg-sky-500/20 text-sky-300' : 'bg-emerald-500/20 text-emerald-300'}">${esServicio ? '🛠️ Por Servicio' : '⏱️ ' + r.maquina}</span>
+                  ${esServicio ? `<span class="text-xs text-slate-300 font-medium">${r.maquina}</span>` : ''}
+                  <span class="text-xs text-slate-400">${r.fecha} ${(!esServicio && r.horario) ? '(' + r.horario + ')' : ''}</span>
                 </div>
                 <h3 class="text-sm font-bold text-white mt-1.5">${r.cliente}</h3>
               </div>
               <div class="text-right">
                 <span class="text-base font-bold text-emerald-400 block">$${r.total.toLocaleString('es-CL')}</span>
-                <span class="text-[11px] text-slate-400 block">${r.horas.toFixed(1)} hrs × $${r.valorHora.toLocaleString('es-CL')}</span>
+                <span class="text-[11px] text-slate-400 block">${esServicio ? 'Servicio cerrado' : `${r.horas.toFixed(1)} hrs × $${r.valorHora.toLocaleString('es-CL')}`}</span>
                 <span class="text-[10px] font-semibold ${r.conIva ? 'text-yellow-400' : 'text-slate-500'}">${r.conIva ? 'Incluye IVA 19%' : 'Sin IVA (Neto)'}</span>
               </div>
             </div>
 
-            <div class="text-xs text-slate-300 bg-slate-900/70 px-3 py-2 rounded-lg flex flex-wrap justify-between items-center gap-2">
-              <span>Horómetro: <strong>${r.horoInicial}</strong> → <strong>${r.horoFinal}</strong></span>
-              <div class="flex items-center gap-3">
-                ${r.fotoInicial ? `<button type="button" data-foto-id="${r.id}" data-foto-tipo="inicial" class="btn-ver-foto text-yellow-400 underline">📷 Inicial</button>` : ''}
-                ${r.fotoFinal ? `<button type="button" data-foto-id="${r.id}" data-foto-tipo="final" class="btn-ver-foto text-emerald-400 underline">📷 Final</button>` : ''}
+            ${!esServicio ? `
+              <div class="text-xs text-slate-300 bg-slate-900/70 px-3 py-2 rounded-lg flex flex-wrap justify-between items-center gap-2">
+                <span>Horómetro: <strong>${r.horoInicial}</strong> → <strong>${r.horoFinal}</strong></span>
+                <div class="flex items-center gap-3">
+                  ${r.fotoInicial ? `<button type="button" data-foto-id="${r.id}" data-foto-tipo="inicial" class="btn-ver-foto text-yellow-400 underline">📷 Inicial</button>` : ''}
+                  ${r.fotoFinal ? `<button type="button" data-foto-id="${r.id}" data-foto-tipo="final" class="btn-ver-foto text-emerald-400 underline">📷 Final</button>` : ''}
+                </div>
               </div>
-            </div>
+            ` : ''}
 
             ${r.observaciones ? `<p class="text-xs text-slate-300 bg-slate-900/40 px-2.5 py-1.5 rounded border-l-2 border-yellow-500/60">${r.observaciones}</p>` : ''}
 
@@ -1101,9 +1220,22 @@
         }
 
         if (tipo === 'csv') {
-          const encabezados = ['OT', 'Fecha', 'Horario', 'Maquina', 'Cliente', 'Horometro_Inicial', 'Horometro_Final', 'Horas_Trabajadas', 'Valor_Hora_Neto', 'Subtotal_Neto', 'IVA_19', 'Total_CLP', 'Observaciones'];
+          const encabezados = ['OT', 'Modalidad', 'Fecha', 'Horario', 'Maquina', 'Cliente', 'Horometro_Inicial', 'Horometro_Final', 'Horas_Trabajadas', 'Valor_Unitario_Neto', 'Subtotal_Neto', 'IVA_19', 'Total_CLP', 'Observaciones'];
           const filas = registros.map(r => [
-            r.ot, r.fecha, `"${r.horario || ''}"`, `"${r.maquina}"`, `"${r.cliente}"`, r.horoInicial, r.horoFinal, r.horas, r.valorHora, r.subtotal, r.iva, r.total, `"${r.observaciones || ''}"`
+            r.ot,
+            r.tipoCobro === 'servicio' ? 'Por Servicio' : 'Por Hora',
+            r.fecha,
+            `"${r.horario || ''}"`,
+            `"${r.maquina}"`,
+            `"${r.cliente}"`,
+            r.tipoCobro === 'servicio' ? 'N/A' : r.horoInicial,
+            r.tipoCobro === 'servicio' ? 'N/A' : r.horoFinal,
+            r.tipoCobro === 'servicio' ? 'N/A' : r.horas,
+            r.valorHora,
+            r.subtotal,
+            r.iva,
+            r.total,
+            `"${r.observaciones || ''}"`
           ].join(';'));
           const csvContent = '\uFEFF' + [encabezados.join(';'), ...filas].join('\n');
           const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -1116,7 +1248,7 @@
         }
 
         let datosFiltrados = [...registros];
-        let subtitulo = 'Reporte General de Horas de Funcionamiento';
+        let subtitulo = 'Reporte General de Trabajos y Horas de Funcionamiento';
         let nombreArchivo = `Reporte_Maquinaria_${new Date().toISOString().slice(0, 10)}.pdf`;
 
         if (tipo === 'pdf_cliente') {
@@ -1161,6 +1293,7 @@
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
         const fechaEmision = new Date().toLocaleDateString('es-CL');
+        const esServicio = r.tipoCobro === 'servicio';
 
         doc.setFillColor(15, 23, 42);
         doc.rect(0, 0, 210, 36, 'F');
@@ -1173,7 +1306,7 @@
         doc.setTextColor(226, 232, 240);
         doc.setFontSize(10);
         doc.setFont('helvetica', 'normal');
-        doc.text('Comprobante de Horas de Funcionamiento y Respaldo Fotográfico', 14, 24);
+        doc.text(esServicio ? 'Comprobante de Servicio Realizado (Valor a Trato)' : 'Comprobante de Horas de Funcionamiento y Respaldo Fotográfico', 14, 24);
         doc.text(`Emitido: ${fechaEmision}`, 14, 30);
 
         doc.setFillColor(5, 150, 105);
@@ -1187,17 +1320,22 @@
 
         const bodyFilas = [
           ['Número de Orden (OT):', r.ot],
+          ['Modalidad de Cobro:', esServicio ? 'Por Servicio / A Trato (Sin registro de horas)' : 'Por Hora (Control por Horómetro)'],
           ['Cliente / Faena:', r.cliente],
           ['Equipo / Maquinaria:', r.maquina],
-          ['Fecha y Horario:', `${r.fecha} ${r.horario ? '(' + r.horario + ')' : ''}`],
-          ['Lectura Horómetro Inicial:', `${r.horoInicial} hrs`],
-          ['Lectura Horómetro Final:', `${r.horoFinal} hrs`],
-          ['Total Horas Trabajadas:', `${r.horas.toFixed(1)} hrs`],
-          ['Valor Hora Neto:', `$${r.valorHora.toLocaleString('es-CL')} CLP`],
-          ['Subtotal Neto:', `$${(r.subtotal ?? r.total).toLocaleString('es-CL')} CLP`],
-          ['IVA (19%):', r.conIva ? `$${(r.iva ?? 0).toLocaleString('es-CL')} CLP` : 'Sin IVA / Exento'],
-          ['Total Servicio:', `$${r.total.toLocaleString('es-CL')} CLP`]
+          ['Fecha:', esServicio ? r.fecha : `${r.fecha} ${r.horario ? '(' + r.horario + ')' : ''}`],
         ];
+
+        if (!esServicio) {
+          bodyFilas.push(['Lectura Horómetro Inicial:', `${r.horoInicial} hrs`]);
+          bodyFilas.push(['Lectura Horómetro Final:', `${r.horoFinal} hrs`]);
+          bodyFilas.push(['Total Horas Trabajadas:', `${r.horas.toFixed(1)} hrs`]);
+          bodyFilas.push(['Valor Hora Neto:', `$${r.valorHora.toLocaleString('es-CL')} CLP`]);
+        }
+
+        bodyFilas.push(['Subtotal Neto:', `$${(r.subtotal ?? r.total).toLocaleString('es-CL')} CLP`]);
+        bodyFilas.push(['IVA (19%):', r.conIva ? `$${(r.iva ?? 0).toLocaleString('es-CL')} CLP` : 'Sin IVA / Exento']);
+        bodyFilas.push(['Total Servicio:', `$${r.total.toLocaleString('es-CL')} CLP`]);
 
         doc.autoTable({
           startY: 44,
@@ -1229,7 +1367,7 @@
 
         currentY += 34;
 
-        if (r.fotoInicial || r.fotoFinal) {
+        if (!esServicio && (r.fotoInicial || r.fotoFinal)) {
           doc.setFontSize(10);
           doc.setFont('helvetica', 'bold');
           doc.setTextColor(15, 23, 42);
@@ -1279,7 +1417,7 @@
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-        const totalHoras = datos.reduce((acc, r) => acc + r.horas, 0);
+        const totalHoras = datos.reduce((acc, r) => acc + (r.tipoCobro === 'servicio' ? 0 : r.horas), 0);
         const totalNeto = datos.reduce((acc, r) => acc + (r.subtotal ?? r.total), 0);
         const totalIva = datos.reduce((acc, r) => acc + (r.iva ?? 0), 0);
         const totalMonto = datos.reduce((acc, r) => acc + r.total, 0);
@@ -1290,7 +1428,7 @@
         doc.setTextColor(250, 204, 21);
         doc.setFontSize(16);
         doc.setFont('helvetica', 'bold');
-        doc.text('REPORTE DE HORAS DE MAQUINARIA', 14, 14);
+        doc.text('REPORTE DE TRABAJOS Y HORAS', 14, 14);
         doc.setTextColor(226, 232, 240);
         doc.setFontSize(10);
         doc.setFont('helvetica', 'normal');
@@ -1319,16 +1457,24 @@
         doc.setTextColor(5, 150, 105);
         doc.text(`$${totalMonto.toLocaleString('es-CL')}`, 156, 52);
 
-        const filasTabla = datos.map(r => [
-          r.ot, r.fecha, r.maquina, r.cliente, `${r.horoInicial}-${r.horoFinal}`,
-          `${r.horas.toFixed(1)}`, `$${(r.subtotal ?? r.total).toLocaleString('es-CL')}`,
-          r.conIva ? `$${(r.iva ?? 0).toLocaleString('es-CL')}` : '-',
-          `$${r.total.toLocaleString('es-CL')}`
-        ]);
+        const filasTabla = datos.map(r => {
+          const esServ = r.tipoCobro === 'servicio';
+          return [
+            r.ot,
+            r.fecha,
+            r.maquina,
+            r.cliente,
+            esServ ? 'Por Servicio' : `${r.horoInicial}-${r.horoFinal}`,
+            esServ ? '-' : `${r.horas.toFixed(1)}`,
+            `$${(r.subtotal ?? r.total).toLocaleString('es-CL')}`,
+            r.conIva ? `$${(r.iva ?? 0).toLocaleString('es-CL')}` : '-',
+            `$${r.total.toLocaleString('es-CL')}`
+          ];
+        });
 
         doc.autoTable({
           startY: 62,
-          head: [['OT', 'Fecha', 'Equipo', 'Cliente / Faena', 'Horómetro', 'Horas', 'Neto', 'IVA 19%', 'Total']],
+          head: [['OT', 'Fecha', 'Equipo', 'Cliente / Faena', 'Detalle / Horo.', 'Horas', 'Neto', 'IVA 19%', 'Total']],
           body: filasTabla,
           theme: 'grid',
           headStyles: { fillColor: [30, 41, 59], textColor: [250, 204, 21], fontSize: 7.5 },
@@ -1345,7 +1491,7 @@
         });
 
         if (incluirFotos) {
-          const registrosConFoto = datos.filter(r => r.fotoInicial || r.fotoFinal);
+          const registrosConFoto = datos.filter(r => r.tipoCobro !== 'servicio' && (r.fotoInicial || r.fotoFinal));
           if (registrosConFoto.length > 0) {
             doc.addPage();
             doc.setFontSize(13);
