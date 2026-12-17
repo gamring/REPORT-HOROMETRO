@@ -281,6 +281,26 @@
       let jornadasEnEspera = JSON.parse(localStorage.getItem('jornadas_espera_v1')) || [];
       let registros = JSON.parse(localStorage.getItem('registros_maquinaria_v1')) || [];
       let contadorOT = parseInt(localStorage.getItem('correlativo_ot_v1') || '1', 10);
+      // --- PUBLICIDAD / LOGO PARA PDF ---
+      let logoPublicidadBase64 = localStorage.getItem('logo_publicidad_v1') || '';
+
+      function cargarLogoPublicidadDesdeRepo() {
+        if (logoPublicidadBase64) return;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 900;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          logoPublicidadBase64 = canvas.toDataURL('image/jpeg', 0.85);
+        };
+        img.src = 'logo-publicidad.jpg';
+      }
+      cargarLogoPublicidadDesdeRepo();
 
       let fotoInicialBase64 = '';
       let fotoFinalCierreBase64 = '';
@@ -1161,6 +1181,26 @@
         }
 
         const clienteLimpio = r.cliente.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]/g, '_');
+        // Agregar hoja o bloque de publicidad al PDF
+        if (logoPublicidadBase64) {
+          doc.addPage();
+          doc.setFillColor(15, 23, 42);
+          doc.rect(0, 0, 210, 20, 'F');
+          doc.setTextColor(250, 204, 21);
+          doc.setFontSize(12);
+          doc.setFont('helvetica', 'bold');
+          doc.text('SERVICIOS DE MAQUINARIA · PLACILLA, CURAUMA Y VALPARAÍSO', 14, 13);
+
+          try {
+            // Afiche centrado en formato cuadrado (180x180 mm)
+            doc.addImage(logoPublicidadBase64, 'JPEG', 15, 30, 180, 180);
+          } catch (e) {}
+
+          doc.setTextColor(71, 85, 105);
+          doc.setFontSize(9);
+          doc.setFont('helvetica', 'normal');
+          doc.text('Cotiza tu próximo trabajo al WhatsApp +56 9 9950 2795', 105, 222, { align: 'center' });
+        }
         doc.save(`${r.ot}_${clienteLimpio}_${r.fecha}.pdf`);
       }
 
@@ -1269,6 +1309,24 @@
           }
         }
 
+        if (logoPublicidadBase64) {
+          doc.addPage();
+          doc.setFillColor(15, 23, 42);
+          doc.rect(0, 0, 210, 20, 'F');
+          doc.setTextColor(250, 204, 21);
+          doc.setFontSize(12);
+          doc.setFont('helvetica', 'bold');
+          doc.text('SERVICIOS DE MAQUINARIA · PLACILLA, CURAUMA Y VALPARAÍSO', 14, 13);
+
+          try {
+            doc.addImage(logoPublicidadBase64, 'JPEG', 15, 30, 180, 180);
+          } catch (e) {}
+
+          doc.setTextColor(71, 85, 105);
+          doc.setFontSize(9);
+          doc.setFont('helvetica', 'normal');
+          doc.text('Cotiza tu próximo trabajo al WhatsApp +56 9 9950 2795', 105, 222, { align: 'center' });
+        }
         doc.save(nombreArchivo);
       }
 
