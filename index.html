@@ -34,7 +34,7 @@
     <div class="max-w-3xl mx-auto flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
       <div>
         <h1 class="text-lg font-bold text-yellow-400 tracking-tight">⚙️ Horómetro Maquinaria · Control OT</h1>
-        <p class="text-xs text-slate-400">Apertura con Foto → Espera → Cierre con Foto</p>
+        <p class="text-xs text-slate-400">Apertura con Foto → Espera → Cierre con Foto + IVA</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -101,7 +101,6 @@
           <input type="date" id="fecha" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400" />
         </div>
 
-        <!-- Selector Rápido de Equipos + Botón Desplegable -->
         <div>
           <div class="flex justify-between items-center mb-1">
             <label class="text-xs text-slate-400">Equipo / Máquina</label>
@@ -140,17 +139,24 @@
         </div>
       </div>
 
-      <!-- Chips de selección ultra rápida -->
+      <!-- Chips de selección rápida -->
       <div id="chipsEquipos" class="flex flex-wrap gap-1.5"></div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label class="block text-xs text-slate-400 mb-1">Cliente / Faena</label>
           <input type="text" id="cliente" placeholder="Nombre cliente o sector" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400" />
         </div>
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Valor Hora ($ CLP - Modificable)</label>
+          <label class="block text-xs text-slate-400 mb-1">Valor Hora Neto ($ CLP)</label>
           <input type="number" id="valorHora" value="35000" step="500" class="w-full bg-slate-900 border border-yellow-500/50 rounded-lg px-3 py-2 text-sm font-bold text-yellow-400 focus:outline-none focus:border-yellow-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Impuesto (IVA 19%)</label>
+          <select id="aplicaIva" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400">
+            <option value="false">Sin IVA (Neto)</option>
+            <option value="true">+ IVA (19%)</option>
+          </select>
         </div>
       </div>
 
@@ -234,16 +240,24 @@
         <img id="previewFinalCierre" class="hidden w-full max-h-40 object-cover rounded-lg border border-slate-600 mt-1" />
       </div>
 
-      <!-- Valor hora editable al cierre -->
+      <!-- Valor hora + IVA editable al cierre -->
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Valor Hora ($ CLP)</label>
+          <label class="block text-xs text-slate-400 mb-1">Valor Hora Neto ($ CLP)</label>
           <input type="number" id="valorHoraCierre" step="500" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm font-bold text-yellow-400 focus:outline-none focus:border-emerald-400" />
         </div>
-        <div class="bg-slate-950 p-2 rounded-lg border border-slate-700 flex flex-col justify-center text-right">
-          <span class="text-[11px] text-slate-400">Resultado Trabajo</span>
-          <span id="calcCierrePreview" class="text-sm font-bold text-emerald-400">0.0 hrs | $0</span>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Impuesto (IVA 19%)</label>
+          <select id="aplicaIvaCierre" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-400">
+            <option value="false">Sin IVA (Neto)</option>
+            <option value="true">+ IVA (19%)</option>
+          </select>
         </div>
+      </div>
+
+      <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-700 flex justify-between items-center text-xs">
+        <span class="text-slate-400">Resumen Cobro:</span>
+        <span id="calcCierrePreview" class="text-sm font-bold text-emerald-400">0.0 hrs | $0</span>
       </div>
 
       <div>
@@ -281,26 +295,54 @@
       let jornadasEnEspera = JSON.parse(localStorage.getItem('jornadas_espera_v1')) || [];
       let registros = JSON.parse(localStorage.getItem('registros_maquinaria_v1')) || [];
       let contadorOT = parseInt(localStorage.getItem('correlativo_ot_v1') || '1', 10);
-      // --- PUBLICIDAD / LOGO PARA PDF ---
-      let logoPublicidadBase64 = localStorage.getItem('logo_publicidad_v1') || '';
 
-      function cargarLogoPublicidadDesdeRepo() {
-        if (logoPublicidadBase64) return;
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxW = 900;
-          const scale = Math.min(1, maxW / img.width);
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          logoPublicidadBase64 = canvas.toDataURL('image/jpeg', 0.85);
-        };
-        img.src = 'logo-publicidad.jpg';
+      let logoPublicidadBase64 = '';
+
+      // --- CARGA SEGURA DEL AFICHE DESDE GITHUB (PRUEBA AUTOMÁTICAMENTE VARIOS NOMBRES) ---
+      function cargarImagenDesdeUrl(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            try {
+              const canvas = document.createElement('canvas');
+              const maxW = 1000;
+              const scale = Math.min(1, maxW / img.width);
+              canvas.width = Math.round(img.width * scale);
+              canvas.height = Math.round(img.height * scale);
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL('image/jpeg', 0.85));
+            } catch (e) {
+              reject(e);
+            }
+          };
+          img.onerror = () => reject(new Error('No encontrada: ' + url));
+          img.src = url + '?v=' + Date.now();
+        });
       }
-      cargarLogoPublicidadDesdeRepo();
+
+      async function asegurarLogoPublicidad() {
+        if (logoPublicidadBase64) return logoPublicidadBase64;
+        const rutas = [
+          'logo-publicidad.jpg.png',
+          'logo-publicidad.png',
+          'logo-publicidad.jpg',
+          'https://raw.githubusercontent.com/gamring/REPORT-HOROMETRO/main/logo-publicidad.jpg.png',
+          'https://raw.githubusercontent.com/gamring/REPORT-HOROMETRO/main/logo-publicidad.png'
+        ];
+        for (const ruta of rutas) {
+          try {
+            logoPublicidadBase64 = await cargarImagenDesdeUrl(ruta);
+            return logoPublicidadBase64;
+          } catch (e) {
+            // Intentar siguiente ruta
+          }
+        }
+        return '';
+      }
+      // Pre-cargar en segundo plano
+      asegurarLogoPublicidad();
 
       let fotoInicialBase64 = '';
       let fotoFinalCierreBase64 = '';
@@ -316,6 +358,7 @@
       const nuevoEquipoNombreEl = document.getElementById('nuevoEquipoNombre');
       const nuevoEquipoTarifaEl = document.getElementById('nuevoEquipoTarifa');
       const valorHoraEl = document.getElementById('valorHora');
+      const aplicaIvaEl = document.getElementById('aplicaIva');
       const horoInicialEl = document.getElementById('horoInicial');
 
       fechaEl.valueAsDate = new Date();
@@ -337,10 +380,17 @@
         numeroOTEl.value = formatearOT(contadorOT);
       }
 
+      // Migración segura para registros antiguos
       let huboMigracion = false;
       registros.slice().reverse().forEach((r) => {
         if (!r.ot) {
           r.ot = formatearOT(contadorOT++);
+          huboMigracion = true;
+        }
+        if (typeof r.subtotal === 'undefined') {
+          r.subtotal = r.total || 0;
+          r.iva = 0;
+          r.conIva = false;
           huboMigracion = true;
         }
       });
@@ -470,7 +520,7 @@
 
       maquinaEl.addEventListener('change', alCambiarEquipo);
 
-      // --- 1. COMPRESIÓN PARA RESPALDO (Mantiene foto limpia para PDF) ---
+      // --- 1. COMPRESIÓN PARA RESPALDO ---
       function comprimirImagen(file, maxWidth = 1000) {
         return new Promise((resolve) => {
           const reader = new FileReader();
@@ -491,7 +541,7 @@
         });
       }
 
-      // --- 2. PREPROCESAMIENTO ESPECÍFICO PARA HORÓMETROS RETROILUMINADOS (ÁMBAR / NARANJA / BOBCAT) ---
+      // --- 2. PREPROCESAMIENTO OCR (ÁMBAR / BOBCAT) ---
       function prepararImagenParaOCR(dataUrl, invertirColores = false) {
         return new Promise((resolve) => {
           const img = new Image();
@@ -506,7 +556,6 @@
 
             const tmpData = tmpCtx.getImageData(0, 0, tmpCanvas.width, tmpCanvas.height).data;
 
-            // Detectar región central-superior con píxeles naranja/ámbar brillantes (display Bobcat)
             let minX = tmpCanvas.width, maxX = 0, minY = tmpCanvas.height, maxY = 0;
             let encontrados = 0;
             for (let y = Math.floor(tmpCanvas.height * 0.05); y < Math.floor(tmpCanvas.height * 0.55); y += 2) {
@@ -549,7 +598,6 @@
             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
             const data = imageData.data;
 
-            // Usar SOLO el canal verde (mayor contraste dígito vs fondo en pantallas ámbar)
             let sum = 0;
             for (let i = 0; i < data.length; i += 4) {
               sum += data[i + 1];
@@ -573,7 +621,6 @@
         });
       }
 
-      // --- 3. LECTURA OCR DE DOBLE PASADA ---
       async function procesarFotoOCR(event, etapa) {
         const file = event.target.files[0];
         if (!file) return;
@@ -617,7 +664,7 @@
             statusEl.innerHTML = `✅ Detectado: <strong class="text-yellow-400">${detectado}</strong> (verifica el punto decimal antes de guardar)`;
             if (etapa === 'final') actualizarPreviewCierre();
           } else {
-            statusEl.innerHTML = `⚠️ No se pudo aislar el número automáticamente. Acerca más la cámara al display o ingrésalo manual.`;
+            statusEl.innerHTML = `⚠️ No se pudo aislar el número automáticamente. Ingrésalo manual.`;
           }
         } catch (err) {
           statusEl.innerHTML = `⚠️ Error al procesar OCR. Ingrésalo manual.`;
@@ -648,6 +695,7 @@
         const maquina = maquinaEl.value || 'Maquinaria';
         const cliente = document.getElementById('cliente').value.trim() || 'Sin especificar';
         const valorHora = parseFloat(valorHoraEl.value) || 0;
+        const conIva = aplicaIvaEl.value === 'true';
         const horoInicial = parseFloat(horoInicialEl.value);
         const notaInicial = document.getElementById('notaInicial').value.trim();
 
@@ -675,6 +723,7 @@
           maquina,
           cliente,
           valorHora,
+          conIva,
           horoInicial,
           notaInicial,
           fotoInicial: fotoInicialBase64
@@ -728,7 +777,7 @@
                   <span class="text-xs text-yellow-300 font-medium">⏳ Desde ${j.horaInicio}</span>
                 </div>
                 <h3 class="text-base font-bold text-white mt-1.5">${j.cliente}</h3>
-                <p class="text-xs text-slate-400">Fecha: ${j.fecha} · Tarifa: $${Number(j.valorHora).toLocaleString('es-CL')}/hr</p>
+                <p class="text-xs text-slate-400">Fecha: ${j.fecha} · Tarifa: $${Number(j.valorHora).toLocaleString('es-CL')}/hr (${j.conIva ? '+ IVA 19%' : 'Sin IVA'})</p>
               </div>
               <div class="text-right bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-700">
                 <span class="text-[10px] text-slate-400 block uppercase">Horo. Inicial</span>
@@ -798,6 +847,7 @@
 
         document.getElementById('horoFinalCierre').value = '';
         document.getElementById('valorHoraCierre').value = j.valorHora;
+        document.getElementById('aplicaIvaCierre').value = j.conIva ? 'true' : 'false';
         document.getElementById('obsCierre').value = j.notaInicial || '';
         document.getElementById('previewFinalCierre').classList.add('hidden');
         document.getElementById('statusFinalCierre').classList.add('hidden');
@@ -812,14 +862,20 @@
 
         const fin = parseFloat(document.getElementById('horoFinalCierre').value) || 0;
         const tarifa = parseFloat(document.getElementById('valorHoraCierre').value) || 0;
+        const conIva = document.getElementById('aplicaIvaCierre').value === 'true';
         const diff = Math.max(0, fin - j.horoInicial);
-        const total = Math.round(diff * tarifa);
+        const subtotal = Math.round(diff * tarifa);
+        const iva = conIva ? Math.round(subtotal * 0.19) : 0;
+        const total = subtotal + iva;
 
-        document.getElementById('calcCierrePreview').textContent = `${diff.toFixed(1)} hrs | $${total.toLocaleString('es-CL')}`;
+        document.getElementById('calcCierrePreview').textContent = conIva
+          ? `${diff.toFixed(1)} hrs | Neto $${subtotal.toLocaleString('es-CL')} + IVA = $${total.toLocaleString('es-CL')}`
+          : `${diff.toFixed(1)} hrs | $${total.toLocaleString('es-CL')} (Sin IVA)`;
       }
 
       document.getElementById('horoFinalCierre').addEventListener('input', actualizarPreviewCierre);
       document.getElementById('valorHoraCierre').addEventListener('input', actualizarPreviewCierre);
+      document.getElementById('aplicaIvaCierre').addEventListener('change', actualizarPreviewCierre);
 
       document.getElementById('btnCerrarModalCierre').addEventListener('click', () => {
         document.getElementById('modalCierre').classList.add('hidden');
@@ -832,6 +888,7 @@
 
         const horoFinal = parseFloat(document.getElementById('horoFinalCierre').value);
         const valorHora = parseFloat(document.getElementById('valorHoraCierre').value) || 0;
+        const conIva = document.getElementById('aplicaIvaCierre').value === 'true';
         const observaciones = document.getElementById('obsCierre').value.trim();
 
         if (isNaN(horoFinal)) {
@@ -845,7 +902,9 @@
         }
 
         const horas = parseFloat((horoFinal - j.horoInicial).toFixed(2));
-        const total = Math.round(horas * valorHora);
+        const subtotal = Math.round(horas * valorHora);
+        const iva = conIva ? Math.round(subtotal * 0.19) : 0;
+        const total = subtotal + iva;
         const horaCierreTexto = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
 
         registros.unshift({
@@ -856,6 +915,9 @@
           maquina: j.maquina,
           cliente: j.cliente,
           valorHora,
+          conIva,
+          subtotal,
+          iva,
           horoInicial: j.horoInicial,
           horoFinal,
           horas,
@@ -904,7 +966,8 @@
               </div>
               <div class="text-right">
                 <span class="text-base font-bold text-emerald-400 block">$${r.total.toLocaleString('es-CL')}</span>
-                <span class="text-xs text-slate-400">${r.horas.toFixed(1)} hrs × $${r.valorHora.toLocaleString('es-CL')}</span>
+                <span class="text-[11px] text-slate-400 block">${r.horas.toFixed(1)} hrs × $${r.valorHora.toLocaleString('es-CL')}</span>
+                <span class="text-[10px] font-semibold ${r.conIva ? 'text-yellow-400' : 'text-slate-500'}">${r.conIva ? 'Incluye IVA 19%' : 'Sin IVA (Neto)'}</span>
               </div>
             </div>
 
@@ -940,9 +1003,9 @@
         });
 
         document.querySelectorAll('.btn-pdf-individual').forEach(btn => {
-          btn.addEventListener('click', () => {
+          btn.addEventListener('click', async () => {
             const reg = registros.find(r => r.ot === btn.dataset.pdfOt);
-            if (reg) generarPDFIndividualOT(reg);
+            if (reg) await generarPDFIndividualOT(reg);
           });
         });
 
@@ -1022,7 +1085,7 @@
 
       tipoDescargaEl.addEventListener('change', actualizarFiltroSecundario);
 
-      document.getElementById('btnDescargar').addEventListener('click', () => {
+      document.getElementById('btnDescargar').addEventListener('click', async () => {
         if (registros.length === 0) {
           alert('No hay trabajos cerrados para exportar.');
           return;
@@ -1033,14 +1096,14 @@
 
         if (tipo === 'pdf_ot') {
           const reg = registros.find(r => r.ot === filtroVal);
-          if (reg) generarPDFIndividualOT(reg);
+          if (reg) await generarPDFIndividualOT(reg);
           return;
         }
 
         if (tipo === 'csv') {
-          const encabezados = ['OT', 'Fecha', 'Horario', 'Maquina', 'Cliente', 'Horometro_Inicial', 'Horometro_Final', 'Horas_Trabajadas', 'Valor_Hora', 'Total_CLP', 'Observaciones'];
+          const encabezados = ['OT', 'Fecha', 'Horario', 'Maquina', 'Cliente', 'Horometro_Inicial', 'Horometro_Final', 'Horas_Trabajadas', 'Valor_Hora_Neto', 'Subtotal_Neto', 'IVA_19', 'Total_CLP', 'Observaciones'];
           const filas = registros.map(r => [
-            r.ot, r.fecha, `"${r.horario || ''}"`, `"${r.maquina}"`, `"${r.cliente}"`, r.horoInicial, r.horoFinal, r.horas, r.valorHora, r.total, `"${r.observaciones || ''}"`
+            r.ot, r.fecha, `"${r.horario || ''}"`, `"${r.maquina}"`, `"${r.cliente}"`, r.horoInicial, r.horoFinal, r.horas, r.valorHora, r.subtotal, r.iva, r.total, `"${r.observaciones || ''}"`
           ].join(';'));
           const csvContent = '\uFEFF' + [encabezados.join(';'), ...filas].join('\n');
           const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -1069,11 +1132,32 @@
           nombreArchivo = `Reporte_Con_Fotos_${new Date().toISOString().slice(0, 10)}.pdf`;
         }
 
-        generarPDFConsolidado(datosFiltrados, subtitulo, nombreArchivo, tipo === 'pdf_fotos');
+        await generarPDFConsolidado(datosFiltrados, subtitulo, nombreArchivo, tipo === 'pdf_fotos');
       });
 
+      async function agregarPaginaPublicidad(doc) {
+        const logo = await asegurarLogoPublicidad();
+        if (!logo) return;
+        doc.addPage();
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, 210, 20, 'F');
+        doc.setTextColor(250, 204, 21);
+        doc.setFontSize(12);
+        doc.setFont('helvetica', 'bold');
+        doc.text('SERVICIOS DE MAQUINARIA · PLACILLA, CURAUMA Y VALPARAÍSO', 14, 13);
+
+        try {
+          doc.addImage(logo, 'JPEG', 15, 30, 180, 180);
+        } catch (e) {}
+
+        doc.setTextColor(71, 85, 105);
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        doc.text('Cotiza tu próximo trabajo al WhatsApp +56 9 9950 2795', 105, 222, { align: 'center' });
+      }
+
       // --- PDF INDIVIDUAL POR NÚMERO DE OT ---
-      function generarPDFIndividualOT(r) {
+      async function generarPDFIndividualOT(r) {
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
         const fechaEmision = new Date().toLocaleDateString('es-CL');
@@ -1096,25 +1180,29 @@
         doc.roundedRect(142, 8, 54, 20, 2, 2, 'F');
         doc.setTextColor(255, 255, 255);
         doc.setFontSize(8);
-        doc.text('TOTAL A FACTURAR', 146, 14);
+        doc.text(r.conIva ? 'TOTAL CON IVA (19%)' : 'TOTAL A FACTURAR (NETO)', 145, 14);
         doc.setFontSize(13);
         doc.setFont('helvetica', 'bold');
-        doc.text(`$${r.total.toLocaleString('es-CL')}`, 146, 23);
+        doc.text(`$${r.total.toLocaleString('es-CL')}`, 145, 23);
+
+        const bodyFilas = [
+          ['Número de Orden (OT):', r.ot],
+          ['Cliente / Faena:', r.cliente],
+          ['Equipo / Maquinaria:', r.maquina],
+          ['Fecha y Horario:', `${r.fecha} ${r.horario ? '(' + r.horario + ')' : ''}`],
+          ['Lectura Horómetro Inicial:', `${r.horoInicial} hrs`],
+          ['Lectura Horómetro Final:', `${r.horoFinal} hrs`],
+          ['Total Horas Trabajadas:', `${r.horas.toFixed(1)} hrs`],
+          ['Valor Hora Neto:', `$${r.valorHora.toLocaleString('es-CL')} CLP`],
+          ['Subtotal Neto:', `$${(r.subtotal ?? r.total).toLocaleString('es-CL')} CLP`],
+          ['IVA (19%):', r.conIva ? `$${(r.iva ?? 0).toLocaleString('es-CL')} CLP` : 'Sin IVA / Exento'],
+          ['Total Servicio:', `$${r.total.toLocaleString('es-CL')} CLP`]
+        ];
 
         doc.autoTable({
           startY: 44,
           head: [['DATOS DE LA ORDEN DE TRABAJO', '']],
-          body: [
-            ['Número de Orden (OT):', r.ot],
-            ['Cliente / Faena:', r.cliente],
-            ['Equipo / Maquinaria:', r.maquina],
-            ['Fecha y Horario:', `${r.fecha} ${r.horario ? '(' + r.horario + ')' : ''}`],
-            ['Lectura Horómetro Inicial:', `${r.horoInicial} hrs`],
-            ['Lectura Horómetro Final:', `${r.horoFinal} hrs`],
-            ['Total Horas Trabajadas:', `${r.horas.toFixed(1)} hrs`],
-            ['Valor Hora Aplicado:', `$${r.valorHora.toLocaleString('es-CL')} CLP`],
-            ['Total Servicio:', `$${r.total.toLocaleString('es-CL')} CLP`]
-          ],
+          body: bodyFilas,
           theme: 'grid',
           headStyles: { fillColor: [30, 41, 59], textColor: [250, 204, 21], fontSize: 10 },
           bodyStyles: { fontSize: 9.5, textColor: [15, 23, 42] },
@@ -1180,36 +1268,20 @@
           doc.text('Recepción Conforme Cliente', 137, firmaY + 5);
         }
 
+        await agregarPaginaPublicidad(doc);
+
         const clienteLimpio = r.cliente.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]/g, '_');
-        // Agregar hoja o bloque de publicidad al PDF
-        if (logoPublicidadBase64) {
-          doc.addPage();
-          doc.setFillColor(15, 23, 42);
-          doc.rect(0, 0, 210, 20, 'F');
-          doc.setTextColor(250, 204, 21);
-          doc.setFontSize(12);
-          doc.setFont('helvetica', 'bold');
-          doc.text('SERVICIOS DE MAQUINARIA · PLACILLA, CURAUMA Y VALPARAÍSO', 14, 13);
-
-          try {
-            // Afiche centrado en formato cuadrado (180x180 mm)
-            doc.addImage(logoPublicidadBase64, 'JPEG', 15, 30, 180, 180);
-          } catch (e) {}
-
-          doc.setTextColor(71, 85, 105);
-          doc.setFontSize(9);
-          doc.setFont('helvetica', 'normal');
-          doc.text('Cotiza tu próximo trabajo al WhatsApp +56 9 9950 2795', 105, 222, { align: 'center' });
-        }
         doc.save(`${r.ot}_${clienteLimpio}_${r.fecha}.pdf`);
       }
 
       // --- PDF CONSOLIDADO ---
-      function generarPDFConsolidado(datos, subtitulo, nombreArchivo, incluirFotos) {
+      async function generarPDFConsolidado(datos, subtitulo, nombreArchivo, incluirFotos) {
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
         const totalHoras = datos.reduce((acc, r) => acc + r.horas, 0);
+        const totalNeto = datos.reduce((acc, r) => acc + (r.subtotal ?? r.total), 0);
+        const totalIva = datos.reduce((acc, r) => acc + (r.iva ?? 0), 0);
         const totalMonto = datos.reduce((acc, r) => acc + r.total, 0);
         const fechaEmision = new Date().toLocaleDateString('es-CL');
 
@@ -1226,33 +1298,37 @@
         doc.text(`Fecha de emisión: ${fechaEmision}`, 14, 27);
 
         doc.setFillColor(241, 245, 249);
-        doc.roundedRect(14, 38, 58, 18, 2, 2, 'F');
-        doc.roundedRect(76, 38, 58, 18, 2, 2, 'F');
-        doc.roundedRect(138, 38, 58, 18, 2, 2, 'F');
+        doc.roundedRect(14, 38, 43, 18, 2, 2, 'F');
+        doc.roundedRect(60, 38, 43, 18, 2, 2, 'F');
+        doc.roundedRect(106, 38, 43, 18, 2, 2, 'F');
+        doc.roundedRect(152, 38, 44, 18, 2, 2, 'F');
 
         doc.setTextColor(100, 116, 139);
-        doc.setFontSize(8);
-        doc.text('ÓRDENES CERRADAS', 18, 44);
-        doc.text('TOTAL HORAS', 80, 44);
-        doc.text('MONTO TOTAL (CLP)', 142, 44);
+        doc.setFontSize(7.5);
+        doc.text('HORAS TOTALES', 18, 44);
+        doc.text('SUBTOTAL NETO', 64, 44);
+        doc.text('TOTAL IVA (19%)', 110, 44);
+        doc.text('TOTAL FINAL (CLP)', 156, 44);
 
         doc.setTextColor(15, 23, 42);
-        doc.setFontSize(12);
+        doc.setFontSize(10.5);
         doc.setFont('helvetica', 'bold');
-        doc.text(`${datos.length}`, 18, 52);
-        doc.text(`${totalHoras.toFixed(1)} hrs`, 80, 52);
+        doc.text(`${totalHoras.toFixed(1)} hrs`, 18, 52);
+        doc.text(`$${totalNeto.toLocaleString('es-CL')}`, 64, 52);
+        doc.text(`$${totalIva.toLocaleString('es-CL')}`, 110, 52);
         doc.setTextColor(5, 150, 105);
-        doc.text(`$${totalMonto.toLocaleString('es-CL')}`, 142, 52);
+        doc.text(`$${totalMonto.toLocaleString('es-CL')}`, 156, 52);
 
         const filasTabla = datos.map(r => [
           r.ot, r.fecha, r.maquina, r.cliente, `${r.horoInicial}-${r.horoFinal}`,
-          `${r.horas.toFixed(1)}`, `$${r.valorHora.toLocaleString('es-CL')}`,
-          `$${r.total.toLocaleString('es-CL')}`, r.observaciones || '-'
+          `${r.horas.toFixed(1)}`, `$${(r.subtotal ?? r.total).toLocaleString('es-CL')}`,
+          r.conIva ? `$${(r.iva ?? 0).toLocaleString('es-CL')}` : '-',
+          `$${r.total.toLocaleString('es-CL')}`
         ]);
 
         doc.autoTable({
           startY: 62,
-          head: [['OT', 'Fecha', 'Equipo', 'Cliente / Faena', 'Horómetro', 'Horas', 'Valor/Hr', 'Total', 'Observaciones']],
+          head: [['OT', 'Fecha', 'Equipo', 'Cliente / Faena', 'Horómetro', 'Horas', 'Neto', 'IVA 19%', 'Total']],
           body: filasTabla,
           theme: 'grid',
           headStyles: { fillColor: [30, 41, 59], textColor: [250, 204, 21], fontSize: 7.5 },
@@ -1261,10 +1337,11 @@
             0: { fontStyle: 'bold' },
             5: { halign: 'right', fontStyle: 'bold' },
             6: { halign: 'right' },
-            7: { halign: 'right', fontStyle: 'bold' }
+            7: { halign: 'right' },
+            8: { halign: 'right', fontStyle: 'bold' }
           },
-          foot: [['', '', '', '', 'TOTALES', `${totalHoras.toFixed(1)} hrs`, '', `$${totalMonto.toLocaleString('es-CL')}`, '']],
-          footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold', fontSize: 8 }
+          foot: [['', '', '', '', 'TOTALES', `${totalHoras.toFixed(1)}`, `$${totalNeto.toLocaleString('es-CL')}`, `$${totalIva.toLocaleString('es-CL')}`, `$${totalMonto.toLocaleString('es-CL')}`]],
+          footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold', fontSize: 7.5 }
         });
 
         if (incluirFotos) {
@@ -1309,24 +1386,8 @@
           }
         }
 
-        if (logoPublicidadBase64) {
-          doc.addPage();
-          doc.setFillColor(15, 23, 42);
-          doc.rect(0, 0, 210, 20, 'F');
-          doc.setTextColor(250, 204, 21);
-          doc.setFontSize(12);
-          doc.setFont('helvetica', 'bold');
-          doc.text('SERVICIOS DE MAQUINARIA · PLACILLA, CURAUMA Y VALPARAÍSO', 14, 13);
+        await agregarPaginaPublicidad(doc);
 
-          try {
-            doc.addImage(logoPublicidadBase64, 'JPEG', 15, 30, 180, 180);
-          } catch (e) {}
-
-          doc.setTextColor(71, 85, 105);
-          doc.setFontSize(9);
-          doc.setFont('helvetica', 'normal');
-          doc.text('Cotiza tu próximo trabajo al WhatsApp +56 9 9950 2795', 105, 222, { align: 'center' });
-        }
         doc.save(nombreArchivo);
       }
 
